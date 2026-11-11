@@ -106,7 +106,7 @@
       "type": "plugin",
       "version": "4.0.10",
       "platforms": "linux x64/arm64, macOS arm64 only",
-      "note": "ci-built via numan-plugins; no Windows (upstream build fails on Windows); Linux x86_64 lifecycle-prove passed 2026-11-11 with Nu 0.113.1; promoted to index.json as proven",
+      "note": "ci-built via numan-plugins; no Windows (upstream build fails on Windows); Linux x86_64, Linux arm64, and macOS arm64 lifecycle-prove passed 2026-11-11 with Nu 0.113.1; full published target coverage; promoted to index.json as proven",
       "repo": "https://github.com/dead10ck/nu_plugin_dns",
       "spec": "specs/dead10ck-nu_plugin_dns-4.0.10.json"
     },
@@ -417,7 +417,7 @@
       "type": "plugin",
       "version": "1.9.0",
       "platforms": "Linux x86_64 + macOS tar.xz (nested cargo-dist paths)",
-      "note": "multi-OS upstream assets (.tar.xz); Linux x86_64 lifecycle-prove passed 2026-11-11 with Nu 0.103.0; promoted to index.json as proven",
+      "note": "multi-OS upstream assets (.tar.xz); Linux x86_64, macOS x86_64, and macOS arm64 lifecycle-prove passed 2026-11-11 with Nu 0.103.0; full published target coverage; promoted to index.json as proven",
       "repo": "https://github.com/fennewald/nu_plugin_net",
       "spec": "specs/fennewald-nu_plugin_net-1.9.0.json"
     },
@@ -1073,6 +1073,10 @@
     {
       "date": "2026-11-11",
       "change": "Revisited the archived amtoine/nu-git-manager modules: GitHub network/forks pages and API show no public fork (0 forks); GitLab API returns [] for both exact names (broader terms only unrelated projects); Codeberg's Gitea API returned HTTP 429 after 0/2/5/10s backoff while its web search returned HTTP 200 with zero repository links and direct paths returned 404; SourceHut project/search endpoints returned HTTP 418 goaway challenges, git.sr.ht's home was generic, and guessed paths returned 404; nupm still points only at the archived upstream through 0.7.0. Marked both entries archived/watch-off, kept them provisional and production-excluded, recorded fj0r/git.nu as the maintained alternative, and marked the watch for closure with no successor expected; the open watch issue was closed on 2026-11-12. Evidence: docs/evidence/2026-11-11-archive-audit.md."
+    },
+    {
+      "date": "2026-11-11",
+      "change": "Cross-platform lifecycle proofs passed for `fennewald/nu_plugin_net@1.9.0` (macOS x86_64/arm64, Nu 0.103.0) and `dead10ck/nu_plugin_dns@4.0.10` (Linux arm64/macOS arm64, Nu 0.113.1); both now cover every published target."
     },
     {
       "date": "2026-10-25",
