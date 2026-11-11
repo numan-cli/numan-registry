@@ -564,6 +564,9 @@ def prove(
     try:
         env = isolated_environment(root / "lifecycle-home")
         env["NUMAN_ROOT"] = str(root.resolve())
+        check_env = {**env, **forward_environment(forward_env)}
+        if forward_env:
+            print("forwarded to Nu check only: " + ", ".join(forward_env), flush=True)
         probe = probe_isolated_nu(nu, root / "lifecycle-home", env)
         print("isolated Nu probe: " + json.dumps(probe), flush=True)
         print("Nu SHA256: " + sha256_file(nu), flush=True)
