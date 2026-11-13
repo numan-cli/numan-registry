@@ -294,6 +294,19 @@ class LifecycleProveTests(unittest.TestCase):
         self.assertIn("SECRET_TOKEN", check_envs[0][1])
         self.assertEqual(check_envs[0][1]["SECRET_TOKEN"], "shh-secret")
 
+    def test_nu_check_redacts_environment_values_from_printed_command(self):
+        env = {"TOKEN": "supersecrettoken"}
+        with (
+            mock.patch.object(
+                self.mod.subprocess,
+                "run",
+                return_value=mock.Mock(returncode=0, stdout=b"", stderr=b""),
+            ),
+            mock.patch.object(self.mod, "write_log_output") as write_output,
+        ):
+            self.mod.run_nu_check("echo supersecrettoken", nu=Path("nu"), env=env)
+        self.assertEqual(write_output.call_args.args[0], "==> nu check: echo [REDACTED]\n")
+
     def test_forward_environment_rejects_malformed_name(self):
         with self.assertRaises(ValueError) as ctx:
             self.mod.forward_environment(["FOO=BAR"])
