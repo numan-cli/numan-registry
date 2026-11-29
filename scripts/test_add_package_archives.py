@@ -453,6 +453,33 @@ class ValidateSpecTests(unittest.TestCase):
     def test_valid_non_activatable_spec_ok(self):
         self.mod.validate_spec(self._spec())
 
+    def test_yanked_spec_without_evidence_ok(self):
+        self.mod.validate_spec(
+            self._spec(
+                type="plugin",
+                nu_version=">=0.78.0 <0.79.0",
+                yanked={
+                    "reason_code": "nu-plugin-protocol-mismatch",
+                    "evidence_url": "https://example.com/evidence",
+                },
+            )
+        )
+
+    def test_yanked_spec_with_incompatible_evidence_rejected(self):
+        with self.assertRaises(SystemExit) as raised:
+            self.mod.validate_spec(
+                self._spec(
+                    type="plugin",
+                    nu_version=">=0.78.0 <0.79.0",
+                    verified_with=["0.107.0"],
+                    yanked={
+                        "reason_code": "nu-plugin-protocol-mismatch",
+                        "evidence_url": "https://example.com/evidence",
+                    },
+                )
+            )
+        self.assertEqual(raised.exception.code, 1)
+
 
 class MergeIntoIndexTests(unittest.TestCase):
     @classmethod

@@ -33,8 +33,11 @@ independently verify the claim.
 ## Yank or revoke a package version
 
 Registry schema v1 uses an optional version-level `yanked` object. A yank is a
-reviewed, signed catalog revision that adds `{reason_code, evidence_url}` to the
-affected version while retaining the artifact and hashes for audit.
+reviewed change that adds `{reason_code, evidence_url}` to the affected version
+in the in-tree `registry/index.json` while retaining the version, artifact, and
+hashes for audit. Production materialization
+(`scripts/materialize_candidate.py`) drops yanked versions before signing, so
+the signed published catalog omits the version entirely rather than marking it.
 
 1. Add `yanked` to the affected version in `registry/index.json` and its source
    spec; keep the version and artifact so the withdrawal remains auditable.
@@ -42,7 +45,7 @@ affected version while retaining the artifact and hashes for audit.
 3. Merge the reviewed change to `main` and dispatch the protected production
    workflow with the incident reference as its reason.
 4. Verify the published index and detached signature before announcing the
-   yank.
+   yank; in the signed catalog the affected version must be absent.
 
 Removing a version is reserved for cases where it must not remain in the
 catalog at all, such as a legal removal or malformed metadata. Existing

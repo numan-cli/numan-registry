@@ -92,7 +92,9 @@ def registry_packages(index: dict[str, Any]) -> dict[str, dict[str, Any]]:
             "ci_built": provenances == {"ci-built"},
             "upstream_asset": provenances == {"upstream"},
             "mixed": len(provenances) > 1,
-            "yanked": bool(latest.get("yanked")),
+            "yanked_versions": {
+                v.get("version") for v in versions if v.get("yanked") and v.get("version")
+            },
         }
     return live
 
@@ -235,7 +237,8 @@ def _live_status(
     info = live[pid]
     version = entry.get("version", "")
     parts: list[str] = []
-    label = "yanked" if info.get("yanked") else "live"
+    yanked_versions = info.get("yanked_versions") or set()
+    label = "yanked" if version in yanked_versions else "live"
     if info.get("mixed"):
         parts.append(f"{label} (mixed provenance)")
     elif info.get("mirror"):
