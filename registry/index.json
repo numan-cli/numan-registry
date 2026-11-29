@@ -1367,7 +1367,7 @@
         "owner": "amtoine",
         "name": "nu-git-manager-sugar"
       },
-      "description": "Git prompt sugar for nu-git-manager (right prompt, completions). Registry-hosted mirror of upstream tag 0.8.0 (pkgs/nu-git-manager-sugar).",
+      "description": "Git prompt sugar for nu-git-manager (right prompt, completions). Registry-hosted mirror of upstream tag 0.7.0 (pkgs/nu-git-manager-sugar).",
       "repo": "https://github.com/amtoine/nu-git-manager",
       "type": "module",
       "tags": [
