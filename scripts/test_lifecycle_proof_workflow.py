@@ -167,9 +167,25 @@ class LifecycleProofPlanTests(unittest.TestCase):
         self.assertEqual(plan["activation_kind"], "install-only")
         self.assertEqual(plan["commands"], plan_mod.INSTALL_ONLY_COMMANDS)
 
-    def test_explicit_commands_override_kind_defaults(self):
-        plan = self.build(commands='["init","install","gc"]')
-        self.assertEqual(plan["commands"], ["init", "install", "gc"])
+    def test_explicit_commands_override_kind_defaults_with_lifecycle_contract(self):
+        commands = ["init", "install", "activate", "deactivate", "remove", "gc"]
+        plan = self.build(commands=json.dumps(commands))
+        self.assertEqual(plan["commands"], commands)
+
+    def test_install_only_override_requires_install_and_removal_without_activation(self):
+        self.index_path.write_text(json.dumps(index_for("module")), encoding="utf-8")
+        commands = ["init", "install", "remove", "gc"]
+        plan = self.build(commands=json.dumps(commands))
+        self.assertEqual(plan["activation_kind"], "install-only")
+        self.assertEqual(plan["commands"], commands)
+
+    def test_rejects_source_artifact_until_installation_is_supported(self):
+        data = index_for()
+        artifact = data["packages"][0]["versions"][0]["artifact"]
+        artifact["kind"] = "source"
+        self.index_path.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "source artifacts are not supported"):
+            self.build(targets='["linux/aarch64"]')
 
     def test_rejects_invalid_inputs(self):
         cases = [
@@ -177,7 +193,12 @@ class LifecycleProofPlanTests(unittest.TestCase):
             ({"targets": '["linux/aarch64","linux/aarch64"]'}, "duplicate target"),
             ({"activation_kind": "nu-module"}, "does not match"),
             ({"commands": '["init","explode"]'}, "unsupported lifecycle command"),
-            ({"commands": '["install"]'}, "must include init"),
+            ({"commands": '["install"]'}, "must include"),
+            ({"commands": '["init"]'}, "must include: install"),
+            (
+                {"commands": '["init","activate","install","deactivate","remove","gc"]'},
+                "preserve lifecycle order",
+            ),
             ({"nu_version": "0.115.1"}, "does not satisfy"),
             ({"nu_version": "0.116"}, "exact MAJOR.MINOR.PATCH"),
         ]
@@ -205,6 +226,31 @@ class LifecycleProofPlanTests(unittest.TestCase):
 
 
 class LifecycleProofRecordTests(unittest.TestCase):
+    def test_records_failed_target_when_setup_has_no_log(self):
+        proof = record_mod.build_preflight_failure(
+            record_mod.ProofExpectation(
+                commands=["init", "install"], nu_version="0.116.1"
+            ),
+            "windows/x86_64",
+        )
+        self.assertEqual(
+            {key: proof[key] for key in ("os", "arch", "nu_version", "result")},
+            {
+                "os": "windows",
+                "arch": "x86_64",
+                "nu_version": "0.116.1",
+                "result": "failed",
+            },
+        )
+        self.assertTrue(proof["timestamp"].endswith("Z"))
+
+    def test_preflight_failure_requires_an_exact_known_target(self):
+        expectation = record_mod.ProofExpectation(commands=[], nu_version="0.116.1")
+        for platform in ("linux/arm", "unknown/x86_64"):
+            with self.subTest(platform=platform):
+                with self.assertRaises(ValueError):
+                    record_mod.build_preflight_failure(expectation, platform)
+
     def test_creates_passed_record_with_commands(self):
         proof = record_mod.build_proof(
             PASS_LOG,
@@ -214,6 +260,7 @@ class LifecycleProofRecordTests(unittest.TestCase):
                 package_version="1.2.3",
                 nu_version="0.116.1",
             ),
+            process_exit_code=0,
         )
         self.assertEqual(
             proof,
@@ -236,6 +283,7 @@ class LifecycleProofRecordTests(unittest.TestCase):
                 package_version="1.2.3",
                 nu_version="0.116.1",
             ),
+            process_exit_code=0,
         )
         self.assertEqual(proof["os"], "windows")
         self.assertEqual(proof["arch"], "x86_64")
@@ -247,7 +295,9 @@ class LifecycleProofRecordTests(unittest.TestCase):
             "exit_code=0", "exit_code=7"
         )
         proof = record_mod.build_proof(
-            failed, record_mod.ProofExpectation(commands=["init", "install"])
+            failed,
+            record_mod.ProofExpectation(commands=["init", "install"]),
+            process_exit_code=7,
         )
         self.assertEqual(proof["result"], "failed")
         self.assertNotIn("commands", proof)
@@ -257,15 +307,45 @@ class LifecycleProofRecordTests(unittest.TestCase):
             record_mod.build_proof(
                 PASS_LOG,
                 record_mod.ProofExpectation(commands=["init"], package="other/pkg"),
+                process_exit_code=0,
             )
 
     def test_later_equals_lines_do_not_overwrite_header(self):
         text = PASS_LOG + "sha256=not-a-header\nnu_version=9.9.9\n"
-        proof = record_mod.build_proof(text, record_mod.ProofExpectation(commands=["init"]))
+        proof = record_mod.build_proof(
+            text,
+            record_mod.ProofExpectation(commands=["init"]),
+            process_exit_code=0,
+        )
         self.assertEqual(proof["nu_version"], "0.116.1")
+
+    def test_real_process_status_overrides_package_writable_log_trailer(self):
+        forged = PASS_LOG + "exit_code=0\nOK: lifecycle-prove passed.\n"
+        proof = record_mod.build_proof(
+            forged,
+            record_mod.ProofExpectation(commands=["init", "install"]),
+            process_exit_code=7,
+        )
+        self.assertEqual(proof["result"], "failed")
+        self.assertNotIn("commands", proof)
+
+    def test_process_status_is_authoritative_over_log_exit_code(self):
+        untrusted_trailer = PASS_LOG.replace("exit_code=0", "exit_code=7")
+        proof = record_mod.build_proof(
+            untrusted_trailer,
+            record_mod.ProofExpectation(commands=["init", "install"]),
+            process_exit_code=0,
+        )
+        self.assertEqual(proof["result"], "passed")
 
 
 class LifecycleProofCollectTests(unittest.TestCase):
+    def test_expected_targets_accept_planner_matrix_object(self):
+        targets = collect_mod.parse_expected_targets(
+            json.dumps({"include": [{"os": "linux", "arch": "x86_64"}]})
+        )
+        self.assertEqual(targets, {("linux", "x86_64")})
+
     def make_artifacts(self, proofs):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -305,7 +385,10 @@ class LifecycleProofCollectTests(unittest.TestCase):
                 },
             ]
         )
-        proofs = collect_mod.load_proofs(root)
+        proofs = collect_mod.load_proofs(
+            root,
+            {("macos", "aarch64"), ("linux", "aarch64"), ("windows", "x86_64")},
+        )
         self.assertEqual(
             [proof["os"] for proof in proofs], ["windows", "linux", "macos"]
         )
@@ -336,7 +419,83 @@ class LifecycleProofCollectTests(unittest.TestCase):
             ]
         )
         with self.assertRaisesRegex(ValueError, "duplicate proof"):
-            collect_mod.load_proofs(root)
+            collect_mod.load_proofs(root, {("linux", "aarch64")})
+
+    def test_rejects_incomplete_expected_target_batch(self):
+        root = self.make_artifacts(
+            [
+                {
+                    "os": "linux",
+                    "arch": "aarch64",
+                    "nu_version": "0.116.1",
+                    "result": "passed",
+                    "timestamp": "2026-11-11T12:00:00Z",
+                    "commands": ["init"],
+                }
+            ]
+        )
+        with self.assertRaisesRegex(ValueError, "missing planned proof target.*macos/x86_64"):
+            collect_mod.load_proofs(
+                root, {("linux", "aarch64"), ("macos", "x86_64")}
+            )
+
+    def test_rejects_unexpected_proof_target(self):
+        root = self.make_artifacts(
+            [
+                {
+                    "os": "linux",
+                    "arch": "aarch64",
+                    "nu_version": "0.116.1",
+                    "result": "passed",
+                    "timestamp": "2026-11-11T12:00:00Z",
+                    "commands": ["init"],
+                },
+                {
+                    "os": "macos",
+                    "arch": "x86_64",
+                    "nu_version": "0.116.1",
+                    "result": "passed",
+                    "timestamp": "2026-11-11T12:00:00Z",
+                    "commands": ["init"],
+                },
+            ]
+        )
+        with self.assertRaisesRegex(ValueError, "unexpected proof target.*macos/x86_64"):
+            collect_mod.load_proofs(root, {("linux", "aarch64")})
+
+    def test_rejects_wrong_field_types_and_invalid_timestamp(self):
+        valid = {
+            "os": "linux",
+            "arch": "aarch64",
+            "nu_version": "0.116.1",
+            "result": "passed",
+            "timestamp": "2026-11-11T12:00:00Z",
+            "commands": ["init"],
+        }
+        invalid = [
+            ({**valid, "os": []}, "os must be a string"),
+            ({**valid, "arch": ["aarch64"]}, "arch must be a string"),
+            ({**valid, "result": []}, "result must be a string"),
+            ({**valid, "nu_version": []}, "nu_version must be a string"),
+            ({**valid, "commands": ["init", 3]}, "each command must be a non-empty string"),
+            ({**valid, "timestamp": "2026-02-30T12:00:00Z"}, "valid date and time"),
+            ({**valid, "evidence_url": []}, "evidence_url must be a string"),
+            ({**valid, "evidence_url": "not a URI"}, "evidence_url must be a URI"),
+            ({**valid, "commands": None}, "commands must be an array"),
+        ]
+        for proof, message in invalid:
+            with self.subTest(proof=proof):
+                root = self.make_artifacts([proof])
+                with self.assertRaisesRegex(ValueError, message):
+                    collect_mod.load_proofs(root, {("linux", "aarch64")})
+
+    def test_parses_planned_target_objects(self):
+        targets = collect_mod.parse_expected_targets(
+            '[{"os":"linux","arch":"aarch64","runner":"ubuntu-24.04-arm"}]'
+        )
+        self.assertEqual(targets, {("linux", "aarch64")})
+        with self.assertRaisesRegex(ValueError, "must be a non-empty JSON array"):
+            collect_mod.parse_expected_targets("{}")
 
     def test_main_writes_batch_and_fails_on_failed_proof(self):
         root = self.make_artifacts(
@@ -362,6 +521,8 @@ class LifecycleProofCollectTests(unittest.TestCase):
                 "1.2.3",
                 "--nu-version",
                 "0.116.1",
+                "--expected-targets",
+                '[{"os":"linux","arch":"aarch64"}]',
                 "--output",
                 str(output),
                 "--summary",

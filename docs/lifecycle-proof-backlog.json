@@ -5,10 +5,10 @@
     "index_path": "registry/index.json",
     "index_updated_at": "2026-11-12T14:03:58Z",
     "registry_revision": "seed-2026-07-02",
-    "package_count": 71,
-    "version_count": 94
+    "package_count": 70,
+    "version_count": 93
   },
-  "definition": "A version with at least one Windows proof and at least one Linux or macOS artifact target without a passing proof. This is a snapshot; recompute from registry/index.json after catalog changes.",
+  "definition": "A version present in registry/index.json with at least one Windows proof and at least one Linux or macOS artifact target without a passing proof. This is a snapshot; recompute from registry/index.json after catalog changes.",
   "target_order": [
     "linux/x86_64",
     "linux/aarch64",
@@ -16,28 +16,28 @@
     "macos/x86_64"
   ],
   "summary": {
-    "versions": 55,
-    "packages": 35,
-    "latest_versions": 35,
+    "versions": 54,
+    "packages": 34,
+    "latest_versions": 34,
     "historical_versions": 20,
-    "windows_passed": 54,
+    "windows_passed": 53,
     "windows_failed": 1,
-    "missing_target_proofs": 149,
-    "actionable_missing_target_proofs": 80,
+    "missing_target_proofs": 146,
+    "actionable_missing_target_proofs": 78,
     "tiers": {
-      "P0": 25,
+      "P0": 24,
       "P1": 8,
       "P2": 14,
       "P3": 5,
       "Held": 3
     },
     "artifact_target_versions": {
-      "linux/x86_64": 54,
-      "linux/aarch64": 52,
-      "macos/aarch64": 53,
+      "linux/x86_64": 53,
+      "linux/aarch64": 51,
+      "macos/aarch64": 52,
       "macos/x86_64": 11
     },
-    "host_blocked_missing_target_proofs": 60,
+    "host_blocked_missing_target_proofs": 59,
     "held_missing_target_proofs": 9,
     "attempted_failures": 0
   },
@@ -64,7 +64,6 @@
         "timestamp": "2026-11-11T10:24:13Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 448,
       "priority": "P0",
       "status": "ready",
@@ -99,7 +98,6 @@
         "timestamp": "2026-11-11T10:21:54Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 85,
       "priority": "P0",
       "status": "ready",
@@ -138,7 +136,6 @@
         "timestamp": "2026-11-11T10:18:11Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 82,
       "priority": "P0",
       "status": "ready",
@@ -177,7 +174,6 @@
         "timestamp": "2026-11-11T10:21:15Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 66,
       "priority": "P0",
       "status": "ready",
@@ -216,7 +212,6 @@
         "timestamp": "2026-11-11T10:20:28Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 54,
       "priority": "P0",
       "status": "ready",
@@ -255,7 +250,6 @@
         "timestamp": "2026-11-11T10:18:47Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 53,
       "priority": "P0",
       "status": "ready",
@@ -294,7 +288,6 @@
         "timestamp": "2026-11-11T10:20:18Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 27,
       "priority": "P0",
       "status": "ready",
@@ -333,7 +326,6 @@
         "timestamp": "2026-11-11T10:20:44Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 22,
       "priority": "P0",
       "status": "ready",
@@ -374,7 +366,6 @@
         "timestamp": "2026-11-11T10:19:02Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 22,
       "priority": "P0",
       "status": "ready",
@@ -414,7 +405,6 @@
         "timestamp": "2026-11-11T10:20:52Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 18,
       "priority": "P0",
       "status": "ready",
@@ -453,7 +443,6 @@
         "timestamp": "2026-11-11T10:18:35Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 16,
       "priority": "P0",
       "status": "ready",
@@ -489,7 +478,6 @@
         "timestamp": "2026-11-11T10:19:25Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 16,
       "priority": "P0",
       "status": "ready",
@@ -528,7 +516,6 @@
         "timestamp": "2026-11-11T10:16:44Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 9,
       "priority": "P0",
       "status": "ready",
@@ -567,7 +554,6 @@
         "timestamp": "2026-11-11T10:21:07Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 8,
       "priority": "P0",
       "status": "ready",
@@ -606,7 +592,6 @@
         "timestamp": "2026-10-18T00:00:00Z"
       },
       "evidence_tier": "proven",
-      "yanked": null,
       "demand_stars": 8,
       "priority": "P0",
       "status": "ready",
@@ -645,7 +630,6 @@
         "timestamp": "2026-10-18T00:00:00Z"
       },
       "evidence_tier": "proven",
-      "yanked": null,
       "demand_stars": 6,
       "priority": "P0",
       "status": "ready",
@@ -684,7 +668,6 @@
         "timestamp": "2026-11-11T10:17:46Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 6,
       "priority": "P0",
       "status": "ready",
@@ -723,7 +706,6 @@
         "timestamp": "2026-11-11T10:21:30Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 5,
       "priority": "P0",
       "status": "ready",
@@ -762,7 +744,6 @@
         "timestamp": "2026-11-11T10:15:33Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 4,
       "priority": "P0",
       "status": "ready",
@@ -801,7 +782,6 @@
         "timestamp": "2026-10-19T00:00:00Z"
       },
       "evidence_tier": "proven",
-      "yanked": null,
       "demand_stars": 1,
       "priority": "P0",
       "status": "ready",
@@ -841,7 +821,6 @@
         "timestamp": "2026-11-11T10:18:08Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 1,
       "priority": "P0",
       "status": "ready",
@@ -883,7 +862,6 @@
         "timestamp": "2026-10-19T00:00:00Z"
       },
       "evidence_tier": "proven",
-      "yanked": null,
       "demand_stars": 0,
       "priority": "P0",
       "status": "ready",
@@ -925,7 +903,6 @@
         "timestamp": "2026-11-11T10:19:29Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 0,
       "priority": "P0",
       "status": "ready",
@@ -945,48 +922,6 @@
     },
     {
       "rank": 24,
-      "package": "tonythethompson/nu_plugin_qr_maker",
-      "version": "1.2.0",
-      "package_type": "plugin",
-      "nu_constraint": ">=0.114.0 <0.115.0",
-      "proof_nu_version": "0.114.1",
-      "latest": true,
-      "artifact_targets": [
-        "linux/x86_64",
-        "linux/aarch64",
-        "macos/aarch64"
-      ],
-      "missing_targets": [
-        "linux/x86_64",
-        "linux/aarch64",
-        "macos/aarch64"
-      ],
-      "missing_target_count": 3,
-      "windows_proof": {
-        "result": "passed",
-        "timestamp": "2026-11-12T03:10:17Z"
-      },
-      "evidence_tier": null,
-      "yanked": null,
-      "demand_stars": 0,
-      "priority": "P0",
-      "status": "ready",
-      "reason": "",
-      "note": "Current version",
-      "host_blocked_targets": [
-        "macos/aarch64"
-      ],
-      "linux_missing_targets": [
-        "linux/x86_64",
-        "linux/aarch64"
-      ],
-      "actionable_targets": [
-        "linux/x86_64",
-        "linux/aarch64"
-      ]
-    },
-    {
-      "rank": 25,
       "package": "SuaveIV/nu_plugin_audio",
       "version": "0.2.13",
       "package_type": "plugin",
@@ -1011,7 +946,6 @@
         "timestamp": "2026-11-11T10:19:51Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 0,
       "priority": "P0",
       "status": "ready",
@@ -1031,7 +965,7 @@
       ]
     },
     {
-      "rank": 26,
+      "rank": 25,
       "package": "Euphrasiologist/nu_plugin_plot",
       "version": "0.0.0-snapshot.20260816.5a1ca2a",
       "package_type": "plugin",
@@ -1052,7 +986,6 @@
         "timestamp": "2026-10-18T00:00:00Z"
       },
       "evidence_tier": "proven",
-      "yanked": null,
       "demand_stars": 71,
       "priority": "P1",
       "status": "ready",
@@ -1069,7 +1002,7 @@
       ]
     },
     {
-      "rank": 27,
+      "rank": 26,
       "package": "Euphrasiologist/nu_plugin_bio",
       "version": "0.0.0-snapshot.20260816.49ab341",
       "package_type": "plugin",
@@ -1092,7 +1025,6 @@
         "timestamp": "2026-10-18T00:00:00Z"
       },
       "evidence_tier": "proven",
-      "yanked": null,
       "demand_stars": 31,
       "priority": "P1",
       "status": "ready",
@@ -1111,7 +1043,7 @@
       ]
     },
     {
-      "rank": 28,
+      "rank": 27,
       "package": "oderwat/nu_plugin_logfmt",
       "version": "0.0.0-snapshot.20260816.892c4f9",
       "package_type": "plugin",
@@ -1134,7 +1066,6 @@
         "timestamp": "2026-10-18T00:00:00Z"
       },
       "evidence_tier": "proven",
-      "yanked": null,
       "demand_stars": 5,
       "priority": "P1",
       "status": "ready",
@@ -1153,7 +1084,7 @@
       ]
     },
     {
-      "rank": 29,
+      "rank": 28,
       "package": "yybit/nu_plugin_x509",
       "version": "0.0.0-snapshot.20260816.15518dd",
       "package_type": "plugin",
@@ -1176,7 +1107,6 @@
         "timestamp": "2026-10-18T00:00:00Z"
       },
       "evidence_tier": "proven",
-      "yanked": null,
       "demand_stars": 5,
       "priority": "P1",
       "status": "ready",
@@ -1195,7 +1125,7 @@
       ]
     },
     {
-      "rank": 30,
+      "rank": 29,
       "package": "fnuttens/nu_plugin_hmac",
       "version": "0.27.0",
       "package_type": "plugin",
@@ -1218,7 +1148,6 @@
         "timestamp": "2026-11-11T10:13:20Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 0,
       "priority": "P1",
       "status": "ready",
@@ -1237,7 +1166,7 @@
       ]
     },
     {
-      "rank": 31,
+      "rank": 30,
       "package": "abusch/nu_plugin_semver",
       "version": "0.11.17",
       "package_type": "plugin",
@@ -1262,7 +1191,6 @@
         "timestamp": "2026-11-11T10:12:30Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": null,
       "priority": "P1",
       "status": "ready",
@@ -1282,7 +1210,7 @@
       ]
     },
     {
-      "rank": 32,
+      "rank": 31,
       "package": "b4nst/nu_plugin_format_pcap",
       "version": "0.1.0",
       "package_type": "plugin",
@@ -1307,7 +1235,6 @@
         "timestamp": "2026-11-11T10:11:19Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": null,
       "priority": "P1",
       "status": "ready",
@@ -1327,7 +1254,7 @@
       ]
     },
     {
-      "rank": 33,
+      "rank": 32,
       "package": "nushell-works/nu_plugin_nw_ulid",
       "version": "0.2.0",
       "package_type": "plugin",
@@ -1352,7 +1279,6 @@
         "timestamp": "2026-11-11T10:11:36Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": null,
       "priority": "P1",
       "status": "ready",
@@ -1372,7 +1298,7 @@
       ]
     },
     {
-      "rank": 34,
+      "rank": 33,
       "package": "idanarye/nu_plugin_skim",
       "version": "0.29.1",
       "package_type": "plugin",
@@ -1395,7 +1321,6 @@
         "timestamp": "2026-11-11T10:17:31Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 85,
       "priority": "P2",
       "status": "ready",
@@ -1414,7 +1339,7 @@
       ]
     },
     {
-      "rank": 35,
+      "rank": 34,
       "package": "cptpiepmatz/nu_plugin_highlight",
       "version": "1.4.16",
       "package_type": "plugin",
@@ -1437,7 +1362,6 @@
         "timestamp": "2026-11-11T10:15:44Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 82,
       "priority": "P2",
       "status": "ready",
@@ -1456,7 +1380,7 @@
       ]
     },
     {
-      "rank": 36,
+      "rank": 35,
       "package": "fdncred/nu_plugin_regex",
       "version": "0.23.0",
       "package_type": "plugin",
@@ -1479,7 +1403,6 @@
         "timestamp": "2026-11-11T10:17:08Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 66,
       "priority": "P2",
       "status": "ready",
@@ -1498,7 +1421,7 @@
       ]
     },
     {
-      "rank": 37,
+      "rank": 36,
       "package": "fdncred/nu_plugin_file",
       "version": "0.26.0",
       "package_type": "plugin",
@@ -1521,7 +1444,6 @@
         "timestamp": "2026-11-11T10:16:25Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 54,
       "priority": "P2",
       "status": "ready",
@@ -1540,7 +1462,7 @@
       ]
     },
     {
-      "rank": 38,
+      "rank": 37,
       "package": "FMotalleb/nu_plugin_desktop_notifications",
       "version": "0.114.1",
       "package_type": "plugin",
@@ -1563,7 +1485,6 @@
         "timestamp": "2026-11-11T10:14:51Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 53,
       "priority": "P2",
       "status": "ready",
@@ -1582,7 +1503,7 @@
       ]
     },
     {
-      "rank": 39,
+      "rank": 38,
       "package": "fdncred/nu_plugin_emoji",
       "version": "0.23.0",
       "package_type": "plugin",
@@ -1605,7 +1526,6 @@
         "timestamp": "2026-11-11T10:16:09Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 27,
       "priority": "P2",
       "status": "ready",
@@ -1624,7 +1544,7 @@
       ]
     },
     {
-      "rank": 40,
+      "rank": 39,
       "package": "fdncred/nu_plugin_json_path",
       "version": "0.24.0",
       "package_type": "plugin",
@@ -1647,7 +1567,6 @@
         "timestamp": "2026-11-11T10:16:26Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 22,
       "priority": "P2",
       "status": "ready",
@@ -1666,7 +1585,7 @@
       ]
     },
     {
-      "rank": 41,
+      "rank": 40,
       "package": "fdncred/nu_plugin_parquet",
       "version": "0.24.0",
       "package_type": "plugin",
@@ -1689,7 +1608,6 @@
         "timestamp": "2026-11-11T10:16:48Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 18,
       "priority": "P2",
       "status": "ready",
@@ -1708,7 +1626,7 @@
       ]
     },
     {
-      "rank": 42,
+      "rank": 41,
       "package": "drbrain/nu_plugin_prometheus",
       "version": "0.12.0",
       "package_type": "plugin",
@@ -1731,7 +1649,6 @@
         "timestamp": "2026-11-11T10:16:06Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 16,
       "priority": "P2",
       "status": "ready",
@@ -1749,7 +1666,7 @@
       ]
     },
     {
-      "rank": 43,
+      "rank": 42,
       "package": "FMotalleb/nu_plugin_port_extension",
       "version": "0.114.1",
       "package_type": "plugin",
@@ -1772,7 +1689,6 @@
         "timestamp": "2026-11-11T10:14:57Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 16,
       "priority": "P2",
       "status": "ready",
@@ -1791,7 +1707,7 @@
       ]
     },
     {
-      "rank": 44,
+      "rank": 43,
       "package": "fdncred/nu_plugin_query_git",
       "version": "0.24.0",
       "package_type": "plugin",
@@ -1814,7 +1730,6 @@
         "timestamp": "2026-11-11T10:17:04Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 8,
       "priority": "P2",
       "status": "ready",
@@ -1833,7 +1748,7 @@
       ]
     },
     {
-      "rank": 45,
+      "rank": 44,
       "package": "fdncred/nu_plugin_strutils",
       "version": "0.22.0",
       "package_type": "plugin",
@@ -1856,7 +1771,6 @@
         "timestamp": "2026-11-11T10:17:25Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 5,
       "priority": "P2",
       "status": "ready",
@@ -1875,7 +1789,7 @@
       ]
     },
     {
-      "rank": 46,
+      "rank": 45,
       "package": "Kissaki/nu_plugin_bson",
       "version": "26.1140.0",
       "package_type": "plugin",
@@ -1898,7 +1812,6 @@
         "timestamp": "2026-11-11T10:15:12Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 0,
       "priority": "P2",
       "status": "ready",
@@ -1917,7 +1830,7 @@
       ]
     },
     {
-      "rank": 47,
+      "rank": 46,
       "package": "SuaveIV/nu_plugin_audio",
       "version": "0.2.10",
       "package_type": "plugin",
@@ -1942,7 +1855,6 @@
         "timestamp": "2026-11-11T10:15:21Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 0,
       "priority": "P2",
       "status": "ready",
@@ -1962,7 +1874,7 @@
       ]
     },
     {
-      "rank": 48,
+      "rank": 47,
       "package": "SuaveIV/nu_plugin_audio",
       "version": "0.2.8",
       "package_type": "plugin",
@@ -1981,7 +1893,6 @@
         "timestamp": "2026-11-11T10:12:18Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 0,
       "priority": "P3",
       "status": "ready",
@@ -1996,7 +1907,7 @@
       ]
     },
     {
-      "rank": 49,
+      "rank": 48,
       "package": "cptpiepmatz/nu_plugin_highlight",
       "version": "1.4.15",
       "package_type": "plugin",
@@ -2019,7 +1930,6 @@
         "timestamp": "2026-11-11T10:12:56Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 82,
       "priority": "P3",
       "status": "ready",
@@ -2038,7 +1948,7 @@
       ]
     },
     {
-      "rank": 50,
+      "rank": 49,
       "package": "fdncred/nu_plugin_regex",
       "version": "0.22.0",
       "package_type": "plugin",
@@ -2061,7 +1971,6 @@
         "timestamp": "2026-11-11T10:13:09Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 66,
       "priority": "P3",
       "status": "ready",
@@ -2080,7 +1989,7 @@
       ]
     },
     {
-      "rank": 51,
+      "rank": 50,
       "package": "FMotalleb/nu_plugin_image",
       "version": "0.112.2",
       "package_type": "plugin",
@@ -2105,7 +2014,6 @@
         "timestamp": "2026-11-11T10:11:47Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 22,
       "priority": "P3",
       "status": "ready",
@@ -2125,7 +2033,7 @@
       ]
     },
     {
-      "rank": 52,
+      "rank": 51,
       "package": "FMotalleb/nu_plugin_port_extension",
       "version": "0.113.1",
       "package_type": "plugin",
@@ -2150,7 +2058,6 @@
         "timestamp": "2026-11-11T10:11:56Z"
       },
       "evidence_tier": null,
-      "yanked": null,
       "demand_stars": 16,
       "priority": "P3",
       "status": "ready",
@@ -2170,7 +2077,7 @@
       ]
     },
     {
-      "rank": 53,
+      "rank": 52,
       "package": "galuszkak/nu_plugin_bigquery",
       "version": "0.5.1",
       "package_type": "plugin",
@@ -2193,7 +2100,6 @@
         "timestamp": "2026-11-11T10:21:50Z"
       },
       "evidence_tier": "proven",
-      "yanked": null,
       "demand_stars": 0,
       "priority": "Held",
       "status": "credential-gated",
@@ -2209,7 +2115,7 @@
       "actionable_targets": []
     },
     {
-      "rank": 54,
+      "rank": 53,
       "package": "galuszkak/nu_plugin_bigquery",
       "version": "0.3.0",
       "package_type": "plugin",
@@ -2232,7 +2138,6 @@
         "timestamp": "2026-11-11T11:00:02Z"
       },
       "evidence_tier": "proven",
-      "yanked": null,
       "demand_stars": 0,
       "priority": "Held",
       "status": "credential-gated",
@@ -2248,7 +2153,7 @@
       "actionable_targets": []
     },
     {
-      "rank": 55,
+      "rank": 54,
       "package": "Trivernis/nu-plugin-dialog",
       "version": "0.1.0",
       "package_type": "plugin",
@@ -2271,14 +2176,10 @@
         "timestamp": "2026-11-11T10:11:10Z"
       },
       "evidence_tier": "provisional",
-      "yanked": {
-        "reason_code": "nu-plugin-protocol-mismatch",
-        "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-reprove.md"
-      },
       "demand_stars": null,
       "priority": "Held",
-      "status": "terminal",
-      "reason": "Failed Windows proof and yanked; do not spend Linux/macOS proof time unless the package is reintroduced.",
+      "status": "provisional",
+      "reason": "Windows x86_64 lifecycle-prove failed on Nu 0.107.0: plugin registration returned a protocol decode error (unknown variant Error); requires an upstream rebuild against Nu 0.107.x.",
       "note": "Current version",
       "host_blocked_targets": [
         "macos/aarch64",

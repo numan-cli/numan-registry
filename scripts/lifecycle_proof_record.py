@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
 import re
 import sys
@@ -119,11 +120,16 @@ def _parse_timestamp(fields: dict[str, str]) -> str:
     timestamp = fields.get("finished_at") or fields["started_at"]
     if TIMESTAMP_RE.fullmatch(timestamp) is None:
         raise ValueError(f"proof log timestamp is invalid: {timestamp!r}")
+    try:
+        datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"proof log timestamp is not a valid date and time: {timestamp!r}") from exc
     return timestamp
 
 
-def _is_passed(fields: dict[str, str], text: str) -> bool:
-    return fields["exit_code"] == "0" and "OK: lifecycle-prove passed." in text
+def _is_passed(text: str, process_exit_code: int) -> bool:
+    """Trust the runner's captured status, not a package-writable log trailer."""
+    return process_exit_code == 0 and "OK: lifecycle-prove passed." in text
 
 
 def _make_proof(
@@ -147,25 +153,62 @@ def _make_proof(
     return proof
 
 
-def build_proof(text: str, expectation: ProofExpectation) -> dict:
-    """Build the proof object consumed by the signed index."""
+def build_proof(
+    text: str,
+    expectation: ProofExpectation,
+    *,
+    process_exit_code: int,
+) -> dict:
+    """Build the proof object using the workflow-captured process status."""
     fields = parse_header(text)
     _require_headers(fields)
     _check_expected(fields, expectation)
     os_name, arch = _parse_platform(fields)
     if EXACT_NU_VERSION.fullmatch(fields["nu_version"]) is None:
         raise ValueError(f"proof log Nu version is not exact: {fields['nu_version']!r}")
-    return _make_proof(fields, (os_name, arch), _is_passed(fields, text), expectation)
+    return _make_proof(
+        fields,
+        (os_name, arch),
+        _is_passed(text, process_exit_code),
+        expectation,
+    )
+
+
+def build_preflight_failure(
+    expectation: ProofExpectation, platform: str
+) -> dict:
+    """Record a failed target when setup fails before its lifecycle log exists."""
+    if not expectation.nu_version or EXACT_NU_VERSION.fullmatch(expectation.nu_version) is None:
+        raise ValueError("preflight failure requires an exact Nu version")
+    os_name, arch = _parse_platform({"platform": platform})
+    timestamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return {
+        "os": os_name,
+        "arch": arch,
+        "nu_version": expectation.nu_version,
+        "result": "failed",
+        "timestamp": timestamp.replace("+00:00", "Z"),
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--commands-json", required=True)
+    parser.add_argument(
+        "--exit-code",
+        type=int,
+        required=True,
+        help="Actual lifecycle-prove process exit status captured by the workflow",
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--package")
     parser.add_argument("--package-version")
     parser.add_argument("--nu-version")
+    parser.add_argument(
+        "--fallback-platform",
+        help="Record a failed target if setup failed before writing its log",
+    )
     parser.add_argument("--evidence-url")
     parser.add_argument(
         "--fail-on-failure",
@@ -175,7 +218,6 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        text = args.log.read_text(encoding="utf-8")
         expectation = ProofExpectation(
             commands=parse_commands(args.commands_json),
             package=args.package,
@@ -183,7 +225,13 @@ def main(argv: list[str] | None = None) -> int:
             nu_version=args.nu_version,
             evidence_url=args.evidence_url,
         )
-        proof = build_proof(text, expectation)
+        try:
+            text = args.log.read_text(encoding="utf-8")
+            proof = build_proof(text, expectation, process_exit_code=args.exit_code)
+        except (OSError, ValueError):
+            if args.exit_code == 0 or not args.fallback_platform:
+                raise
+            proof = build_preflight_failure(expectation, args.fallback_platform)
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

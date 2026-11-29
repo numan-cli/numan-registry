@@ -104,14 +104,20 @@ def validate_workflows(
     if not files:
         scope = "workflow" if include_untracked else "tracked workflow"
         return [f"{root}: no {scope} files under .github/workflows"]
-    errors = []
-    for path in files:
-        try:
-            with path.open(encoding="utf-8") as fh:
-                load_workflow(fh)
-        except (OSError, yaml.YAMLError) as exc:
-            errors.append(f"{path}: {exc}")
-    return errors
+    return [
+        error
+        for path in files
+        if (error := _validate_workflow(path)) is not None
+    ]
+
+
+def _validate_workflow(path: Path) -> str | None:
+    try:
+        with path.open(encoding="utf-8") as fh:
+            load_workflow(fh)
+    except (OSError, yaml.YAMLError) as exc:
+        return f"{path}: {exc}"
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:

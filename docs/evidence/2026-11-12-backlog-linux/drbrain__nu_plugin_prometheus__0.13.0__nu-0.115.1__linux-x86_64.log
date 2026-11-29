@@ -1,0 +1,137 @@
+package=drbrain/nu_plugin_prometheus
+package_version=0.13.0
+nu_version=0.115.1
+started_at=2026-11-12T13:13:58Z
+platform=linux/x86_64
+runner_image=unknown unknown
+uname=Linux 5e8f160c0edc 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+numan_version=numan 0.4.0
+numan_source=release-asset
+numan_asset_url=https://github.com/numan-cli/numan/releases/download/v0.4.0/numan-0.4.0-x86_64-unknown-linux-gnu.tar.gz
+numan_sha256=d207c3644ce904a31267ae18b6ff17354bebedb729def9c0a6416d2631ba1eb9
+candidate_index_sha256=95666ce824d936d3d73f154658fffb354c01f46deb9d764a73af44d45990910c
+nu_archive_url=https://github.com/nushell/nushell/releases/download/0.115.1/nu-0.115.1-x86_64-unknown-linux-gnu.tar.gz
+nu_archive_sha256=d11d825241f6504a3617c535fa725a9dd6d009c86d7b19fb3168b47635b9d8b0
+nu_exe_sha256=0821da2f16e4e594dc032ee83978b75aa8e2bdb2ff34474a150d954128412d54
+commands=["init","registry sync","search","info","install","activate","doctor","list","deactivate","remove","gc"]
+command: lifecycle-prove --package drbrain/nu_plugin_prometheus --package-version 0.13.0 --candidate-index registry/index.json --commands-json ["init","registry sync","search","info","install","activate","doctor","list","deactivate","remove","gc"] --numan /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --nu /tmp/runner-temp/nu/nu-0.115.1-x86_64-unknown-linux-gnu/nu
+isolated Nu probe: {"version": "0.115.1", "plugin_path": "/tmp/numan-lifecycle-prove-62m_y_md/lifecycle-home/xdg/config/nushell/plugin.msgpackz", "data_dir": "/tmp/numan-lifecycle-prove-62m_y_md/lifecycle-home/xdg/data/nushell", "vendor": ["/tmp/numan-lifecycle-prove-62m_y_md/lifecycle-home/xdg/vendor/nushell/vendor/autoload", "/tmp/numan-lifecycle-prove-62m_y_md/lifecycle-home/xdg/data/nushell/vendor/autoload"]}
+Nu SHA256: 0821da2f16e4e594dc032ee83978b75aa8e2bdb2ff34474a150d954128412d54
+Numan SHA256: d207c3644ce904a31267ae18b6ff17354bebedb729def9c0a6416d2631ba1eb9
+package: drbrain/nu_plugin_prometheus
+numan:   /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan
+nu:      /tmp/runner-temp/nu/nu-0.115.1-x86_64-unknown-linux-gnu/nu
+root:    /tmp/numan-lifecycle-prove-62m_y_md
+
+candidate package version: 0.13.0
+candidate file SHA256: 95666ce824d936d3d73f154658fffb354c01f46deb9d764a73af44d45990910c
+==> init: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md init
+Configured official registry 'official' at https://numan-cli.github.io/numan-registry/index.json.
+Initialized Numan at '/tmp/numan-lifecycle-prove-62m_y_md'.
+  Nu executable: /tmp/numan-lifecycle-prove-shim-27w53pv2/nu
+  Nu version:    0.115.1
+  Plugin registry: /tmp/numan-lifecycle-prove-62m_y_md/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+  Platform:      x86_64-unknown-linux-gnu
+  Vendor autoload: /tmp/numan-lifecycle-prove-62m_y_md/lifecycle-home/xdg/data/nushell/vendor/autoload
+
+Next steps:
+  1. Sync the registry index:
+     numan registry sync
+  2. Prove it works (installs + activates a package for your Nu):
+     numan try
+  3. Or search and install manually:
+     numan search <query>
+     numan install owner/name
+     numan activate
+
+Run 'numan doctor' to verify setup and apply safe repairs (use 'numan doctor --scan' for report-only output).
+Install tab completion: run 'numan completions nushell' (writes to Nushell vendor autoload; use --print for manual install steps).
+==> remove official test-root registry: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md registry remove official
+Removed registry 'official'.
+==> add signed candidate registry: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md registry add lifecycle-candidate http://127.0.0.1:36557/index.json --key KR0v5IAbDdrLR/C8gpJKBBA8RSn46IMgaUsUAwripfo=
+Added registry 'lifecycle-candidate'.
+  URL: http://127.0.0.1:36557/index.json
+  Fingerprint: sha256:47703105b6a9e9a1b56562496b48022f09065e5538e5c1727b4154c873c36ec3
+
+Run 'numan registry sync' to fetch the index.
+==> registry sync: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md registry sync
+Syncing 'lifecycle-candidate' from http://127.0.0.1:36557/index.json...
+  Synced 'lifecycle-candidate' successfully (key_id: lifecycle-candidate, index_sha256: ca95d506).
+==> search: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md search nu_plugin_prometheus
+Found 1 package(s) matching 'nu_plugin_prometheus':
+checked against: Nu 0.115.1 (x86_64-unknown-linux-gnu)
+
+  drbrain/nu_plugin_prometheus  v0.13.0  [plugin]
+    Query Prometheus from Nushell (instant/range queries, targets, labels, scrape). CI-built from drbrain/nu_plugin_prometheus@v0.13.0 and pinned + hash-verified + signed downstream in numan-registry.
+==> info: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md info drbrain/nu_plugin_prometheus
+Package:    drbrain/nu_plugin_prometheus
+Type:       plugin
+Status:     verified upstream artifact
+Description: Query Prometheus from Nushell (instant/range queries, targets, labels, scrape). CI-built from drbrain/nu_plugin_prometheus@v0.13.0 and pinned + hash-verified + signed downstream in numan-registry.
+Repository: https://github.com/drbrain/nu_plugin_prometheus
+Tags:       plugin, prometheus, metrics, ci-built
+Your Nu:    0.115.1 (x86_64-unknown-linux-gnu)
+
+Versions:
+  v0.12.0  [nu >=0.114.0 <0.115.0]  (needs Nu >=0.114.0 <0.115.0)
+    tested with: 0.114.1
+    source git:  https://github.com/drbrain/nu_plugin_prometheus
+    source rev:  3fed1d934ba201ce1d9b78ecb727695588de7ef9
+    cargo_name:  nu_plugin_prometheus
+    platform: aarch64-apple-darwin
+    platform: x86_64-apple-darwin
+    platform: x86_64-unknown-linux-gnu
+    platform: x86_64-pc-windows-msvc
+  v0.13.0  [nu >=0.115.0 <0.116.0]  (compatible)
+    tested with: 0.115.1
+    source git:  https://github.com/drbrain/nu_plugin_prometheus
+    source rev:  5bdc625a80347284fce8058500f940b554281c5b
+    cargo_name:  nu_plugin_prometheus
+    platform: x86_64-apple-darwin
+    platform: aarch64-apple-darwin
+    platform: x86_64-unknown-linux-gnu
+    platform: x86_64-pc-windows-msvc
+
+Note: verified means provenance, integrity, and install/activate
+checks were recorded. Numan has not security-audited the upstream source.
+==> install: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md install drbrain/nu_plugin_prometheus@0.13.0
+✓ Installed drbrain/nu_plugin_prometheus@0.13.0 to /tmp/numan-lifecycle-prove-62m_y_md/packages/plugins/drbrain/nu_plugin_prometheus/0.13.0-6525fbfb
+==> activate: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md activate drbrain/nu_plugin_prometheus
+
+Plugin registration
+  drbrain/nu_plugin_prometheus -> /tmp/numan-lifecycle-prove-62m_y_md/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+
+✓ Registered drbrain/nu_plugin_prometheus — takes effect in future Nu sessions (not the current shell)
+==> doctor: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md doctor
+Numan doctor — /tmp/numan-lifecycle-prove-62m_y_md
+
+Initialization
+  · PATH Nu: 0.115.1
+  · Managed Nu: not installed
+
+Activation
+  · Plugin 'drbrain/nu_plugin_prometheus' has an activation record (Issue #22). Deactivate is available; active remove stays gated (deactivate first). Active update is opt-in via NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly (default off): deactivate→upgrade→activate (https://github.com/numan-cli/numan/issues/22).
+    Fix: Remove: `numan deactivate <pkg>`, then `numan remove <pkg>`. Update: set NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly, then `numan update <pkg>` orchestrates deactivate→upgrade→activate; otherwise active update is gated (default off). See docs/active-plugin-gate.md.
+
+nupm coexistence
+  · nupm home not configured (pass --nupm-home or set NUPM_HOME)
+
+Summary: 0 error(s), 0 warning(s)
+==> list: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md list
+Installed packages (1):
+
+  drbrain/nu_plugin_prometheus  v0.13.0  [plugin]  activated
+==> deactivate: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md deactivate drbrain/nu_plugin_prometheus
+
+Plugin deactivation
+  drbrain/nu_plugin_prometheus (prometheus) <- /tmp/numan-lifecycle-prove-62m_y_md/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+
+✓ Unregistered drbrain/nu_plugin_prometheus — takes effect in future Nu sessions (not the current shell)
+==> remove: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md remove --yes drbrain/nu_plugin_prometheus
+(audit) explicit --yes accepted for package removal; proceeding without interactive prompt.
+✓ Removed drbrain/nu_plugin_prometheus
+==> gc: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-62m_y_md gc
+No orphaned packages found.
+OK: lifecycle-prove passed.
+finished_at=2026-11-12T13:14:08Z
+exit_code=0
