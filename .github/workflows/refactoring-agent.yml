@@ -47,7 +47,7 @@ jobs:
         uses: MesilimLLC/pr-refactoring-agent@6071f86563051ec9d9c4c4b1dd91d6fdcf024498 # ignores the pull request's OpenCode config
         env:
           # The action copies this reference into opencode.json. OpenCode reads the key from runner temp.
-          OPENCODE_API_KEY: ${{ steps.console_credential.outputs.reference }}
+          OPENCODE_API_KEY: ${{ steps.console_credential.outputs.reference || secrets.OPENCODE_API_KEY }}
         with:
           pr_number: ${{ inputs.pr_number || github.event.issue.number }}
           command: ${{ (github.event_name == 'workflow_dispatch' || github.event.comment.body == '/cs-agent') && '/cs-agent skill:fix-code-health-degradations' || github.event.comment.body }}
