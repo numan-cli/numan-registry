@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import sys
+import os
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -47,6 +51,14 @@ class ExpressionTests(unittest.TestCase):
             workflow_executor.eval_expression(
                 "always() && runner.os == 'Windows'", ctx
             )
+        )
+
+    def test_unary_negation_preserves_precedence(self):
+        ctx = context()
+        self.assertFalse(workflow_executor.eval_expression("!true", ctx))
+        self.assertTrue(workflow_executor.eval_expression("!!true", ctx))
+        self.assertFalse(
+            workflow_executor.eval_expression("!(false || true)", ctx)
         )
 
     def test_condition_reports_always_steps(self):
@@ -153,7 +165,8 @@ class EmitTests(unittest.TestCase):
             'export PACKAGE="fennewald/nu_plugin_net"', script
         )
         self.assertIn('export PROOF_NU_VERSION="0.103.0"', script)
-        self.assertIn("--output artifacts/proof.json", script)
+        self.assertIn('--output "${proof}"', script)
+        self.assertIn("bash -euo pipefail -c", script)
         self.assertIn("WORKFLOW_DERIVED_JOB_OK", script)
         self.assertEqual(manifest[0]["job"], "plan")
         self.assertTrue(any(entry["job"] == "collect" for entry in manifest))
@@ -162,8 +175,32 @@ class EmitTests(unittest.TestCase):
         script, _, _, _ = workflow_executor.emit_job(ROOT, ROOT, "nu-plugin-net")
         self.assertIn("\ncd .\n", script)
 
+    def test_each_step_process_stops_after_a_failed_command(self):
+        command = workflow_executor._isolated_step_command(
+            ["false", "echo after-failure"], {}, working_directory=""
+        )
+        result = subprocess.run(
+            [workflow_executor.BASH, "-c", command],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("after-failure", result.stdout)
+
 
 class WrapperResolutionTests(unittest.TestCase):
+    def test_external_registry_plan_uses_the_execution_checkout(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "registry").mkdir()
+            (root / "registry" / "index.json").write_text("{}", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"REGISTRY_CHECKOUT": str(root)}):
+                planned_root = workflow_executor._registry_tree_for_plan(
+                    ROOT, {"registry_repository": "numan-cli/numan-registry"}
+                )
+        self.assertEqual(planned_root, root.resolve())
+
     def test_pinned_caller_resolves_through_platform_gap_wrapper(self):
         caller, _ = workflow_executor.load_workflow(
             ROOT / ".github" / "workflows" / "linux-lifecycle-proof.yml"

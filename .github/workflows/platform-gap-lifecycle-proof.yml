@@ -26,8 +26,8 @@ name: Platform-gap lifecycle proof
 # mutable @main version. External repositories call lifecycle-proof.yml
 # directly with registry_repository/registry_ref/registry_checkout.
 #
-# Keep artifact_prefix and artifact_summary_prefix distinct when launching
-# parallel calls for the same ref.
+# Summary artifact names derive from artifact_prefix; choose distinct artifact
+# prefixes for parallel calls on the same ref.
 
 on:
   workflow_call:
@@ -89,10 +89,10 @@ on:
         type: string
         default: platform-gap
       artifact_summary_prefix:
-        description: Summary artifact name
+        description: Optional summary artifact name override
         required: false
         type: string
-        default: platform-gap-proofs
+        default: ""
     outputs:
       proofs:
         description: JSON array of proof records emitted by the run
@@ -157,10 +157,10 @@ on:
         type: string
         default: platform-gap
       artifact_summary_prefix:
-        description: Summary artifact name
+        description: Optional summary artifact name override
         required: false
         type: string
-        default: platform-gap-proofs
+        default: ""
 
 permissions:
   contents: read

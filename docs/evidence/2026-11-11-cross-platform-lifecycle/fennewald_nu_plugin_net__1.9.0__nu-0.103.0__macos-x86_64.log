@@ -1,0 +1,124 @@
+package=fennewald/nu_plugin_net
+package_version=1.9.0
+nu_version=0.103.0
+started_at=2026-11-11T11:45:59Z
+platform=macos/x86_64
+runner_image=macos15 20260824.0482.1
+uname=Darwin sjc20-cw757-13f3b85e-55dc-4f63-9488-36014d7e17f5-1E8778BED702.local 24.6.0 Darwin Kernel Version 24.6.0: Tue Jul 21 20:50:07 PDT 2026; root:xnu-11417.140.69.711.44~1/RELEASE_X86_64 x86_64
+ProductName:		macOS
+ProductVersion:		15.7.9
+BuildVersion:		24G830
+numan_version=numan 0.4.0
+numan_sha256=412408cda235d7d8d2695173a7ea8e3a6ce80fc8c51fee597b4d0b16a79ec943
+candidate_index_sha256=395292aacd5ca18836c9ca3555ae71434a9afb81b21d5d9586ab1281b1c17d4b
+nu_archive_url=https://github.com/nushell/nushell/releases/download/0.103.0/nu-0.103.0-x86_64-apple-darwin.tar.gz
+nu_archive_sha256=d0ec1befefdb306d0ae640b5d06feafe761fa63c1ef72d552dafc06256fcf2ad
+nu_exe_sha256=ff40f892ba52370dea609c9f538fd4dea70444741513583c5d65a36848e57d27
+command: lifecycle-prove --package fennewald/nu_plugin_net --package-version 1.9.0 --candidate-index registry/index.json --numan /Users/runner/work/_temp/numan-build/debug/numan --nu /Users/runner/work/_temp/nu/nu-0.103.0-x86_64-apple-darwin/nu
+isolated Nu probe: {"version": "0.103.0", "plugin_path": "/private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15/lifecycle-home/xdg/config/nushell/plugin.msgpackz", "data_dir": "/private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15/lifecycle-home/xdg/data/nushell", "vendor": ["/Library/Application Support/nushell/vendor/autoload", "/private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15/lifecycle-home/xdg/vendor/nushell/vendor/autoload", "/private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15/lifecycle-home/xdg/data/nushell/vendor/autoload"]}
+Nu SHA256: ff40f892ba52370dea609c9f538fd4dea70444741513583c5d65a36848e57d27
+Numan SHA256: 412408cda235d7d8d2695173a7ea8e3a6ce80fc8c51fee597b4d0b16a79ec943
+package: fennewald/nu_plugin_net
+numan:   /Users/runner/work/_temp/numan-build/debug/numan
+nu:      /Users/runner/work/_temp/nu/nu-0.103.0-x86_64-apple-darwin/nu
+root:    /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15
+
+candidate package version: 1.9.0
+candidate file SHA256: 395292aacd5ca18836c9ca3555ae71434a9afb81b21d5d9586ab1281b1c17d4b
+==> init: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 init
+Configured official registry 'official' at https://numan-cli.github.io/numan-registry/index.json.
+Initialized Numan at '/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15'.
+  Nu executable: /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-shim-_t8vylkr/nu
+  Nu version:    0.103.0
+  Plugin registry: /private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+  Platform:      x86_64-apple-darwin
+  Vendor autoload: /private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15/lifecycle-home/xdg/data/nushell/vendor/autoload
+
+Next steps:
+  1. Sync the registry index:
+     numan registry sync
+  2. Prove it works (installs + activates a package for your Nu):
+     numan try
+  3. Or search and install manually:
+     numan search <query>
+     numan install owner/name
+     numan activate
+
+Run 'numan doctor' to verify setup and apply safe repairs (use 'numan doctor --scan' for report-only output).
+Install tab completion: run 'numan completions nushell' (writes to Nushell vendor autoload; use --print for manual install steps).
+==> remove official test-root registry: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 registry remove official
+Removed registry 'official'.
+==> add signed candidate registry: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 registry add lifecycle-candidate http://127.0.0.1:49198/index.json --key lnE6thI4sIDxVL/IX952+cYGTegyPC5xTn1J3FJ0eIQ=
+Added registry 'lifecycle-candidate'.
+  URL: http://127.0.0.1:49198/index.json
+  Fingerprint: sha256:25b2f0742457096ae2547adad578b1f3752a4d0c6951c72ea9a4ead622d801a7
+
+Run 'numan registry sync' to fetch the index.
+==> registry sync: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 registry sync
+Syncing 'lifecycle-candidate' from http://127.0.0.1:49198/index.json...
+  Synced 'lifecycle-candidate' successfully (key_id: lifecycle-candidate, index_sha256: da06ad62).
+==> search: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 search nu_plugin_net
+Found 1 package(s) matching 'nu_plugin_net':
+checked against: Nu 0.103.0 (x86_64-apple-darwin)
+
+  fennewald/nu_plugin_net  v1.9.0  [plugin]
+    A Nushell plugin for enumerating network interfaces in a platform-agnostic way.
+==> info: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 info fennewald/nu_plugin_net
+Package:    fennewald/nu_plugin_net
+Type:       plugin
+Status:     verified upstream artifact
+Description: A Nushell plugin for enumerating network interfaces in a platform-agnostic way.
+Repository: https://github.com/fennewald/nu_plugin_net
+Tags:       plugin, net, network, interfaces
+Your Nu:    0.103.0 (x86_64-apple-darwin)
+
+Versions:
+  v1.9.0  [nu >=0.103.0 <0.104.0]  (compatible)
+    tested with: 0.103.0
+    platform: aarch64-apple-darwin
+    platform: x86_64-apple-darwin
+    platform: x86_64-unknown-linux-gnu
+
+Note: verified means provenance, integrity, and install/activate
+checks were recorded. Numan has not security-audited the upstream source.
+==> install: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 install fennewald/nu_plugin_net@1.9.0
+✓ Installed fennewald/nu_plugin_net@1.9.0 to /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15/packages/plugins/fennewald/nu_plugin_net/1.9.0-59d98fad
+==> activate: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 activate fennewald/nu_plugin_net
+
+Plugin registration
+  fennewald/nu_plugin_net -> /private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+
+✓ Registered fennewald/nu_plugin_net — takes effect in future Nu sessions (not the current shell)
+==> doctor: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 doctor
+Numan doctor — /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15
+
+Initialization
+  · PATH Nu: 0.103.0
+  · Managed Nu: not installed
+
+Activation
+  · Plugin 'fennewald/nu_plugin_net' has an activation record (Issue #22). Deactivate is available; active remove stays gated (deactivate first). Active update is opt-in via NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly (default off): deactivate→upgrade→activate (https://github.com/numan-cli/numan/issues/22).
+    Fix: Remove: `numan deactivate <pkg>`, then `numan remove <pkg>`. Update: set NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly, then `numan update <pkg>` orchestrates deactivate→upgrade→activate; otherwise active update is gated (default off). See docs/active-plugin-gate.md.
+
+nupm coexistence
+  · nupm home not configured (pass --nupm-home or set NUPM_HOME)
+
+Summary: 0 error(s), 0 warning(s)
+==> list: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 list
+Installed packages (1):
+
+  fennewald/nu_plugin_net  v1.9.0  [plugin]  activated
+==> deactivate: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 deactivate fennewald/nu_plugin_net
+
+Plugin deactivation
+  fennewald/nu_plugin_net (net) <- /private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+
+✓ Unregistered fennewald/nu_plugin_net — takes effect in future Nu sessions (not the current shell)
+==> remove: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 remove --yes fennewald/nu_plugin_net
+(audit) explicit --yes accepted for package removal; proceeding without interactive prompt.
+✓ Removed fennewald/nu_plugin_net
+==> gc: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-ay7boy15 gc
+No orphaned packages found.
+OK: lifecycle-prove passed.
+finished_at=2026-11-11T11:46:40Z
+exit_code=0

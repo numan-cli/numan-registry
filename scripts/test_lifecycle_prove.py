@@ -115,8 +115,12 @@ class LifecycleProveTests(unittest.TestCase):
             self.mod.build_steps("acme/pkg", commands=["init", "explode"])
         with self.assertRaisesRegex(ValueError, "must not contain duplicates"):
             self.mod.build_steps("acme/pkg", commands=["init", "init"])
-        with self.assertRaisesRegex(ValueError, "must include init"):
+        with self.assertRaisesRegex(ValueError, "must include init and install"):
             self.mod.build_steps("acme/pkg", commands=["install", "gc"])
+        with self.assertRaisesRegex(ValueError, "must include init and install"):
+            self.mod.build_steps("acme/pkg", commands=["init"])
+        with self.assertRaisesRegex(ValueError, "init before install"):
+            self.mod.build_steps("acme/pkg", commands=["install", "init"])
 
     def test_prove_uses_custom_commands_in_order(self):
         calls: list[str] = []

@@ -197,8 +197,13 @@ def build_steps(
     unknown = sorted(set(commands) - set(by_name))
     if unknown:
         raise ValueError(f"unsupported lifecycle command(s): {', '.join(unknown)}")
-    if "init" not in commands:
-        raise ValueError("commands must include init")
+    required = ("init", "install")
+    missing = [name for name in required if name not in commands]
+    if missing:
+        raise ValueError("commands must include init and install")
+    positions = [commands.index(name) for name in required]
+    if positions != sorted(positions):
+        raise ValueError("commands must run init before install")
     return [by_name[command] for command in commands]
 
 
