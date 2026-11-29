@@ -44,7 +44,7 @@ jobs:
           printf 'reference={file:%s}\n' "$credential_file" >> "$GITHUB_OUTPUT"
 
       - name: Run CodeScene refactoring agent
-        uses: MesilimLLC/pr-refactoring-agent@1cc3055032fd3d8b6324cad14b1101afd8455b98
+        uses: MesilimLLC/pr-refactoring-agent@6071f86563051ec9d9c4c4b1dd91d6fdcf024498 # ignores the pull request's OpenCode config
         env:
           # The action copies this reference into opencode.json. OpenCode reads the key from runner temp.
           OPENCODE_API_KEY: ${{ steps.console_credential.outputs.reference }}
