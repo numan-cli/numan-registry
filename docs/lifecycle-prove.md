@@ -24,20 +24,18 @@ Omit `--numan` / `--nu` to use whatever is on `PATH`.
 `.github/workflows/lifecycle-proof.yml` is the reusable runner. It accepts a
 package id, exact package version, exact Nu version, a JSON target list, an
 optional activation kind, and optional explicit lifecycle commands. The plan
-job resolves the target matrix and command sequence; the proof jobs verify the
-Nu archive against the upstream `SHA256SUMS`, download the matching Numan
-release asset and verify it against `SHA256SUMS`, or build the tagged Numan
-source when that platform asset is absent. Each target emits a log plus an
-index-format proof record, and the collector writes `proofs.json` and
-`proofs.md` artifacts. Windows uses the existing Windows proof mechanism:
-`hustcer/setup-nu` installs the exact Nu version, `numan` is built from the
-requested tag with `cargo build --locked --release`, and the same
-`scripts/lifecycle-prove.py` commands run with `nu.exe` and `numan.exe`.
-Windows logs carry the same headers and produce the same index-format proof
-record as Linux and macOS. Because `setup-nu` installs Nu directly rather than
-from the release archive, the Windows log records the installed `nu.exe`
-SHA-256 and leaves `nu_archive_sha256` empty; the proof record still binds the
-exact Nu version and target.
+job resolves the target matrix and command sequence. Linux and macOS proof jobs
+verify the Nu archive against upstream `Nu-SHA256SUMS`. Numan release archives
+are accepted only after the workflow verifies the detached Ed25519 signature
+on `SHA256SUMS` using its pinned Numan release key, then verifies the archive
+hash. If a Numan platform asset is absent, the job builds the requested source
+tag. Windows downloads the Nu zip, checks its hash against upstream
+`Nu-SHA256SUMS`, and runs the `nu.exe` extracted from that verified archive; it
+builds Numan from the requested source tag with `cargo build --locked
+--release`. Each target emits a log plus an index-format proof record, and the
+collector writes `proofs.json` and `proofs.md` artifacts. All targets use the
+same `scripts/lifecycle-prove.py` lifecycle. Logs record the Nu archive and
+executable SHA-256 values.
 
 On 2026-11-12, the Windows x86_64 matrix target was exercised locally for
 `tonythethompson/nu_plugin_qr_maker@1.2.0` on Nu 0.114.1. The planner emitted
@@ -84,20 +82,18 @@ gh workflow run lifecycle-proof.yml \
 is omitted, the plan uses the standard sequence for that kind: the full
 `init -> registry sync -> search -> info -> install -> activate -> doctor ->
 list -> deactivate -> remove -> gc` for plugins; module commands add the module
-vendor-autoload probe where applicable; install-only and completion packages
-use their narrower declared lifecycle. Pass `commands` as a JSON list to
-override the sequence for a package with a specific contract.
+vendor-autoload probe where applicable; only `install-only` packages use the
+narrower lifecycle, while `nu-completion` uses the standard sequence. Pass
+`commands` as a JSON list to override the sequence for a package with a specific
+contract.
 
 The workflow has three triggers. `pull_request` runs the checked-in default
-self-test before the runner lands on the default branch. `workflow_dispatch`
-can run any branch containing the workflow before merge and remains available
-from the default branch afterward. `workflow_call` lets another workflow
-reuse it and receive the collected proof array as an output. `artifact_prefix`
-is an optional `workflow_call` input for callers that launch parallel proofs;
-it keeps each call's logs and collected proofs distinct. `artifact_summary_prefix`
-names the collected summary artifact and defaults to the historical
-`lifecycle-proofs` name, so callers that do not set it keep their existing
-artifact names.
+self-test before merge. `workflow_dispatch` is available only after the workflow
+file exists on the default branch. `workflow_call` lets another workflow reuse
+it and receive the collected proof array as an output. `artifact_prefix`
+distinguishes parallel proof calls; `artifact_summary_prefix` can override the
+summary artifact name, which otherwise derives from the proof prefix. The
+default direct-run name remains `lifecycle-proofs`.
 
 ### Platform-gap proof job
 

@@ -29,10 +29,10 @@ on:
         type: string
         default: lifecycle-proof
       artifact_summary_prefix:
-        description: Summary artifact name; defaults to the historical lifecycle-proofs name
+        description: Optional override; otherwise derived from artifact_prefix
         required: false
         type: string
-        default: lifecycle-proofs
+        default: ""
       activation_kind:
         description: Optional activation kind; inferred when empty
         required: false
@@ -100,9 +100,9 @@ on:
         default: lifecycle-proof
         type: string
       artifact_summary_prefix:
-        description: Summary artifact name; defaults to the historical lifecycle-proofs name
+        description: Optional override; otherwise derived from artifact_prefix
         required: false
-        default: lifecycle-proofs
+        default: ""
         type: string
       activation_kind:
         description: Optional activation kind; inferred when empty
@@ -148,6 +148,7 @@ on:
       - "scripts/lifecycle_proof_record.py"
       - "scripts/lifecycle_proof_collect.py"
       - "scripts/nu_version_constraint.py"
+      - "registry/index.json"
 
 permissions:
   contents: read
@@ -162,11 +163,13 @@ env:
   PROOF_NU_VERSION: ${{ inputs.nu_version || github.event.inputs.nu_version || '0.116.1' }}
   PROOF_TARGETS: ${{ inputs.targets || github.event.inputs.targets || '["linux/aarch64","macos/aarch64"]' }}
   PROOF_ARTIFACT_PREFIX: ${{ inputs.artifact_prefix || github.event.inputs.artifact_prefix || 'lifecycle-proof' }}
-  PROOF_SUMMARY_ARTIFACT: ${{ inputs.artifact_summary_prefix || github.event.inputs.artifact_summary_prefix || 'lifecycle-proofs' }}
+  PROOF_SUMMARY_ARTIFACT: ${{ inputs.artifact_summary_prefix || github.event.inputs.artifact_summary_prefix || (inputs.artifact_prefix == 'lifecycle-proof' && 'lifecycle-proofs') || (github.event.inputs.artifact_prefix == 'lifecycle-proof' && 'lifecycle-proofs') || format('{0}-proofs', inputs.artifact_prefix || github.event.inputs.artifact_prefix || 'lifecycle') }}
   PROOF_ACTIVATION_KIND: ${{ inputs.activation_kind || github.event.inputs.activation_kind || '' }}
   PROOF_COMMANDS: ${{ inputs.commands || github.event.inputs.commands || '' }}
   PROOF_NUMAN_VERSION: ${{ inputs.numan_version || github.event.inputs.numan_version || '0.4.0' }}
   PROOF_NUMAN_REPO: ${{ inputs.numan_repo || github.event.inputs.numan_repo || 'numan-cli/numan' }}
+  # Pinned from numan-cli/numan v0.4.0 src/cmd/self_update.rs; verify upstream key rotations before changing.
+  NUMAN_RELEASE_PUBLIC_KEY_B64: ZyxTCLZyE1xDNnxiHmkSlUe8Y1IIvFoT+XR/+PgVcpw=
   PROOF_REGISTRY_REPOSITORY: ${{ inputs.registry_repository || github.event.inputs.registry_repository || '' }}
   PROOF_REGISTRY_REF: ${{ inputs.registry_ref || github.event.inputs.registry_ref || '' }}
   PROOF_REGISTRY_CHECKOUT: ${{ inputs.registry_checkout || github.event.inputs.registry_checkout || '.' }}
@@ -186,18 +189,22 @@ jobs:
       numan_version: ${{ steps.plan.outputs.numan_version }}
       numan_repo: ${{ steps.plan.outputs.numan_repo }}
     steps:
-      - name: Validate explicit registry checkout
-        if: env.PROOF_REGISTRY_REPOSITORY != ''
+      - name: Validate registry checkout
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "${PROOF_REGISTRY_REF}" ]; then
+          normalized_checkout="${PROOF_REGISTRY_CHECKOUT//\\//}"
+          if [[ "${normalized_checkout}" =~ ^[A-Za-z]: ]]; then
+            echo "error: registry_checkout must be workspace-relative" >&2
+            exit 1
+          fi
+          if [ -n "${PROOF_REGISTRY_REPOSITORY}" ] && [ -z "${PROOF_REGISTRY_REF}" ]; then
             echo "error: registry_ref is required when registry_repository is set" >&2
             exit 1
           fi
-          case "${PROOF_REGISTRY_CHECKOUT}" in
-            ""|..|/*|../*|*/..|*/../*)
-              echo "error: registry_checkout must be a non-empty workspace-relative path" >&2
+          case "${normalized_checkout}" in
+            ""|..|/*|../*|*/..|*/../*|_numan|_numan/*|./_numan|./_numan/*)
+              echo "error: registry_checkout must stay inside the workspace and outside _numan" >&2
               exit 1
               ;;
           esac
@@ -209,8 +216,16 @@ jobs:
           ref: ${{ env.PROOF_REGISTRY_REF }}
           path: ${{ env.PROOF_REGISTRY_CHECKOUT }}
           persist-credentials: false
+      - name: Check out reusable workflow repository
+        if: env.PROOF_REGISTRY_REPOSITORY == '' && github.event_name == 'workflow_call' && job.workflow_repository != github.repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ${{ env.PROOF_REGISTRY_CHECKOUT }}
+          persist-credentials: false
       - name: Check out caller repository
-        if: env.PROOF_REGISTRY_REPOSITORY == ''
+        if: env.PROOF_REGISTRY_REPOSITORY == '' && (github.event_name != 'workflow_call' || job.workflow_repository == github.repository)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: ${{ env.PROOF_REGISTRY_CHECKOUT }}
@@ -260,18 +275,22 @@ jobs:
       NUMAN_ASSET: ${{ matrix.numan_asset }}
       LOG_NAME: ${{ matrix.log_name }}
     steps:
-      - name: Validate explicit registry checkout
-        if: env.PROOF_REGISTRY_REPOSITORY != ''
+      - name: Validate registry checkout
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "${PROOF_REGISTRY_REF}" ]; then
+          normalized_checkout="${PROOF_REGISTRY_CHECKOUT//\\//}"
+          if [[ "${normalized_checkout}" =~ ^[A-Za-z]: ]]; then
+            echo "error: registry_checkout must be workspace-relative" >&2
+            exit 1
+          fi
+          if [ -n "${PROOF_REGISTRY_REPOSITORY}" ] && [ -z "${PROOF_REGISTRY_REF}" ]; then
             echo "error: registry_ref is required when registry_repository is set" >&2
             exit 1
           fi
-          case "${PROOF_REGISTRY_CHECKOUT}" in
-            ""|..|/*|../*|*/..|*/../*)
-              echo "error: registry_checkout must be a non-empty workspace-relative path" >&2
+          case "${normalized_checkout}" in
+            ""|..|/*|../*|*/..|*/../*|_numan|_numan/*|./_numan|./_numan/*)
+              echo "error: registry_checkout must stay inside the workspace and outside _numan" >&2
               exit 1
               ;;
           esac
@@ -283,8 +302,16 @@ jobs:
           ref: ${{ env.PROOF_REGISTRY_REF }}
           path: ${{ env.PROOF_REGISTRY_CHECKOUT }}
           persist-credentials: false
+      - name: Check out reusable workflow repository
+        if: env.PROOF_REGISTRY_REPOSITORY == '' && github.event_name == 'workflow_call' && job.workflow_repository != github.repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ${{ env.PROOF_REGISTRY_CHECKOUT }}
+          persist-credentials: false
       - name: Check out caller repository
-        if: env.PROOF_REGISTRY_REPOSITORY == ''
+        if: env.PROOF_REGISTRY_REPOSITORY == '' && (github.event_name != 'workflow_call' || job.workflow_repository == github.repository)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: ${{ env.PROOF_REGISTRY_CHECKOUT }}
@@ -342,38 +369,52 @@ jobs:
           (Split-Path -Parent $numan) | Add-Content -Path $env:GITHUB_PATH -Encoding utf8
           & $numan --version
 
-      - name: Install Nushell (Windows)
-        if: runner.os == 'Windows'
-        uses: hustcer/setup-nu@1b8faed9a8ff673c8ce0beae243e0b72d0787241 # v3
-        with:
-          version: ${{ env.NU_VERSION }}
-
-      - name: Resolve and verify Nu (Windows)
+      - name: Download and verify Nu (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $command = Get-Command nu -CommandType Application -ErrorAction Stop | Select-Object -First 1
-          if ($null -eq $command) {
-            throw "Nu was not installed by setup-nu"
+          $archiveName = "nu-{0}-{1}.{2}" -f $env:NU_VERSION, $env:NU_ASSET, $env:ARCHIVE
+          $archiveUrl = "https://github.com/nushell/nushell/releases/download/{0}/{1}" -f $env:NU_VERSION, $archiveName
+          $archivePath = Join-Path $env:RUNNER_TEMP $archiveName
+          $sumsPath = Join-Path $env:RUNNER_TEMP "Nu-SHA256SUMS"
+          Invoke-WebRequest -Uri $archiveUrl -OutFile $archivePath
+          Invoke-WebRequest -Uri "https://github.com/nushell/nushell/releases/download/$($env:NU_VERSION)/SHA256SUMS" -OutFile $sumsPath
+          $expected = $null
+          foreach ($line in Get-Content -LiteralPath $sumsPath) {
+            if ($line -match '^(?<hash>[0-9a-fA-F]{64})\s+\*?(?<name>.+)$' -and $Matches.name -ceq $archiveName) {
+              if ($expected) { throw "Duplicate SHA256SUMS entry for $archiveName" }
+              $expected = $Matches.hash.ToLowerInvariant()
+            }
           }
-          $nu = $command.Source
-          if ([IO.Path]::GetExtension($nu).ToLowerInvariant() -ne ".exe") {
-            throw "Expected a real nu.exe on Windows, found $nu"
+          if (-not $expected) {
+            throw "Nu-SHA256SUMS has no entry for $archiveName"
           }
-          $version = (& $nu --version).Trim()
+          $archiveSha = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($archiveSha -ne $expected) {
+            throw "Nu archive SHA mismatch: expected $expected, got $archiveSha"
+          }
+          $nuRoot = Join-Path $env:RUNNER_TEMP "nu"
+          New-Item -ItemType Directory -Force -Path $nuRoot | Out-Null
+          Expand-Archive -LiteralPath $archivePath -DestinationPath $nuRoot -Force
+          $nu = Get-ChildItem -LiteralPath $nuRoot -Filter nu.exe -Recurse -File | Select-Object -First 1
+          if ($null -eq $nu) {
+            throw "Verified Nu archive did not contain nu.exe"
+          }
+          $version = (& $nu.FullName --version).Trim()
           if ($version -ne $env:NU_VERSION) {
-            throw "Expected Nushell $env:NU_VERSION, found '$version'"
+            throw "Expected Nushell $env:NU_VERSION from verified archive, found '$version'"
           }
-          $sha = (Get-FileHash -LiteralPath $nu -Algorithm SHA256).Hash.ToLowerInvariant()
-          $archiveUrl = "https://github.com/nushell/nushell/releases/download/{0}/nu-{0}-{1}.zip" -f $env:NU_VERSION, $env:NU_ASSET
-          "NU_PATH=$nu" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8
+          $nuSha = (Get-FileHash -LiteralPath $nu.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "NU_PATH=$($nu.FullName)" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8
           "NU_ARCHIVE_URL=$archiveUrl" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8
-          "NU_ARCHIVE_SHA256=" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8
-          "NU_SHA256=$sha" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8
-          & $nu --version
+          "NU_ARCHIVE_SHA256=$archiveSha" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8
+          "NU_SHA256=$nuSha" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8
+          (Split-Path -Parent $nu.FullName) | Add-Content -Path $env:GITHUB_PATH -Encoding utf8
+          & $nu.FullName --version
 
       - name: Run lifecycle proof (Windows)
+        id: proof_windows
         if: runner.os == 'Windows'
         shell: pwsh
         working-directory: ${{ env.PROOF_REGISTRY_CHECKOUT }}
@@ -433,14 +474,18 @@ jobs:
         if: always() && runner.os == 'Windows'
         shell: pwsh
         working-directory: ${{ env.PROOF_REGISTRY_CHECKOUT }}
+        env:
+          PROOF_EXIT_CODE: ${{ steps.proof_windows.outputs.proof_exit || '1' }}
         run: |
           $ErrorActionPreference = "Stop"
           $artifacts = Join-Path (Get-Location) "artifacts"
           New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
-          $proof = Join-Path $artifacts "proof.json"
+          $proof = Join-Path $env:RUNNER_TEMP "proof.json"
           python scripts/lifecycle_proof_record.py `
             --log (Join-Path $artifacts $env:LOG_NAME) `
             --commands-json $env:COMMANDS_JSON `
+            --exit-code $env:PROOF_EXIT_CODE `
+            --fallback-platform "$env:TARGET_OS/$env:TARGET_ARCH" `
             --output $proof `
             --package $env:PACKAGE `
             --package-version $env:PACKAGE_VERSION `
@@ -455,7 +500,7 @@ jobs:
         working-directory: ${{ env.PROOF_REGISTRY_CHECKOUT }}
         run: |
           $ErrorActionPreference = "Stop"
-          $proofPath = Join-Path (Get-Location) "artifacts/proof.json"
+          $proofPath = Join-Path $env:RUNNER_TEMP "proof.json"
           if (-not (Test-Path -LiteralPath $proofPath) -or (Get-Item -LiteralPath $proofPath).Length -eq 0) {
             throw "proof record missing or empty: $proofPath"
           }
@@ -496,7 +541,23 @@ jobs:
           }
           release_base="https://github.com/${NUMAN_REPO}/releases/download/v${NUMAN_VERSION}"
           sums="${RUNNER_TEMP}/numan-SHA256SUMS"
+          signature="${RUNNER_TEMP}/numan-SHA256SUMS.sig"
           curl -fsSL -o "${sums}" "${release_base}/SHA256SUMS"
+          curl -fsSL -o "${signature}" "${release_base}/SHA256SUMS.sig"
+          python - "${sums}" "${signature}" "${NUMAN_RELEASE_PUBLIC_KEY_B64}" <<'PY'
+          import base64
+          import pathlib
+          import sys
+
+          sums_path, signature_path, public_key_b64 = sys.argv[1:]
+          public_key = base64.b64decode(public_key_b64, validate=True)
+          signature = base64.b64decode(pathlib.Path(signature_path).read_text(encoding="ascii").strip(), validate=True)
+          if len(public_key) != 32 or len(signature) != 64:
+              raise SystemExit("invalid Ed25519 public key or SHA256SUMS signature length")
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+          Ed25519PublicKey.from_public_bytes(public_key).verify(signature, pathlib.Path(sums_path).read_bytes())
+          PY
           asset="numan-${NUMAN_VERSION}-${NUMAN_ASSET}.tar.gz"
           source=""
           asset_url=""
@@ -630,11 +691,16 @@ jobs:
         if: always() && runner.os != 'Windows'
         shell: bash
         working-directory: ${{ env.PROOF_REGISTRY_CHECKOUT }}
+        env:
+          PROOF_EXIT_CODE: ${{ steps.proof.outputs.proof_exit || '1' }}
         run: |
+          proof="${RUNNER_TEMP}/proof.json"
           python scripts/lifecycle_proof_record.py \
             --log "artifacts/${LOG_NAME}" \
             --commands-json "${COMMANDS_JSON}" \
-            --output artifacts/proof.json \
+            --exit-code "${PROOF_EXIT_CODE}" \
+            --fallback-platform "${TARGET_OS}/${TARGET_ARCH}" \
+            --output "${proof}" \
             --package "${PACKAGE}" \
             --package-version "${PACKAGE_VERSION}" \
             --nu-version "${NU_VERSION}"
@@ -645,7 +711,7 @@ jobs:
         working-directory: ${{ env.PROOF_REGISTRY_CHECKOUT }}
         run: |
           set -euo pipefail
-          proof="artifacts/proof.json"
+          proof="${RUNNER_TEMP}/proof.json"
           if [ ! -s "${proof}" ]; then
             echo "error: proof record missing or empty: ${proof}" >&2
             exit 1
@@ -683,7 +749,9 @@ jobs:
         if: always()
         with:
           name: ${{ env.PROOF_ARTIFACT_PREFIX }}-${{ matrix.label }}
-          path: ${{ env.PROOF_ARTIFACTS }}/
+          path: |
+            ${{ env.PROOF_ARTIFACTS }}/${{ matrix.log_name }}
+            ${{ runner.temp }}/proof.json
           if-no-files-found: error
           retention-days: 30
 
@@ -695,18 +763,22 @@ jobs:
     outputs:
       proofs: ${{ steps.collect.outputs.proofs }}
     steps:
-      - name: Validate explicit registry checkout
-        if: env.PROOF_REGISTRY_REPOSITORY != ''
+      - name: Validate registry checkout
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "${PROOF_REGISTRY_REF}" ]; then
+          normalized_checkout="${PROOF_REGISTRY_CHECKOUT//\\//}"
+          if [[ "${normalized_checkout}" =~ ^[A-Za-z]: ]]; then
+            echo "error: registry_checkout must be workspace-relative" >&2
+            exit 1
+          fi
+          if [ -n "${PROOF_REGISTRY_REPOSITORY}" ] && [ -z "${PROOF_REGISTRY_REF}" ]; then
             echo "error: registry_ref is required when registry_repository is set" >&2
             exit 1
           fi
-          case "${PROOF_REGISTRY_CHECKOUT}" in
-            ""|..|/*|../*|*/..|*/../*)
-              echo "error: registry_checkout must be a non-empty workspace-relative path" >&2
+          case "${normalized_checkout}" in
+            ""|..|/*|../*|*/..|*/../*|_numan|_numan/*|./_numan|./_numan/*)
+              echo "error: registry_checkout must stay inside the workspace and outside _numan" >&2
               exit 1
               ;;
           esac
@@ -718,8 +790,16 @@ jobs:
           ref: ${{ env.PROOF_REGISTRY_REF }}
           path: ${{ env.PROOF_REGISTRY_CHECKOUT }}
           persist-credentials: false
+      - name: Check out reusable workflow repository
+        if: env.PROOF_REGISTRY_REPOSITORY == '' && github.event_name == 'workflow_call' && job.workflow_repository != github.repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ${{ env.PROOF_REGISTRY_CHECKOUT }}
+          persist-credentials: false
       - name: Check out caller repository
-        if: env.PROOF_REGISTRY_REPOSITORY == ''
+        if: env.PROOF_REGISTRY_REPOSITORY == '' && (github.event_name != 'workflow_call' || job.workflow_repository == github.repository)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: ${{ env.PROOF_REGISTRY_CHECKOUT }}
@@ -731,10 +811,33 @@ jobs:
         with:
           path: ${{ env.PROOF_ARTIFACTS }}
           pattern: ${{ env.PROOF_ARTIFACT_PREFIX }}-*
+      - name: Validate downloaded proof artifacts
+        shell: bash
+        env:
+          PLAN_MATRIX: ${{ needs.plan.outputs.matrix }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          matrix = json.loads(os.environ["PLAN_MATRIX"])
+          prefix = os.environ["PROOF_ARTIFACT_PREFIX"]
+          expected = {f"{prefix}-{target['label']}" for target in matrix["include"]}
+          root = Path(os.environ["PROOF_ARTIFACTS"])
+          actual = {item.name for item in root.iterdir() if item.is_dir()} if root.is_dir() else set()
+          unexpected = sorted(actual - expected)
+          if unexpected:
+              raise SystemExit(f"unexpected lifecycle proof artifact(s): {', '.join(unexpected)}")
+          print(f"validated {len(actual)} lifecycle proof artifact directories")
+          PY
       - name: Collect proof records
         id: collect
         shell: bash
         working-directory: ${{ env.PROOF_REGISTRY_CHECKOUT }}
+        env:
+          EXPECTED_TARGETS: ${{ needs.plan.outputs.matrix }}
         run: |
           set +e
           python scripts/lifecycle_proof_collect.py \
@@ -742,6 +845,7 @@ jobs:
             --package "${{ needs.plan.outputs.package }}" \
             --package-version "${{ needs.plan.outputs.package_version }}" \
             --nu-version "${{ needs.plan.outputs.nu_version }}" \
+            --expected-targets "${EXPECTED_TARGETS}" \
             --output proofs.json \
             --summary proofs.md \
             --github-output "${GITHUB_OUTPUT}" \

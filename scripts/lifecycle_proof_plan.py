@@ -91,7 +91,17 @@ COMMANDS_BY_KIND = {
 SUPPORTED_COMMANDS = set(STANDARD_COMMANDS)
 PACKAGE_VERSION_RE = re.compile(r"^\S+$")
 REPO_RE = re.compile(r"^[^/\s]+/[^/\s]+$")
-PUBLISHED_ARTIFACT_KINDS = {"archive", "source"}
+PUBLISHED_ARTIFACT_KINDS = {"archive"}
+
+REQUIRED_COMMANDS_BY_KIND = {
+    "plugin": ("init", "install", "activate", "deactivate", "remove", "gc"),
+    "nu-module": ("init", "install", "activate", "deactivate", "remove", "gc"),
+    "nu-overlay": ("init", "install", "activate", "deactivate", "remove", "gc"),
+    "nu-hook": ("init", "install", "activate", "deactivate", "remove", "gc"),
+    "nu-script": ("init", "install", "activate", "deactivate", "remove", "gc"),
+    "nu-completion": ("init", "install", "activate", "deactivate", "remove", "gc"),
+    "install-only": ("init", "install", "remove", "gc"),
+}
 
 
 @dataclass(frozen=True)
@@ -183,14 +193,28 @@ def _clean_commands(raw: str) -> list[str]:
     return cleaned
 
 
+def _validate_lifecycle_contract(commands: list[str], activation_kind: str) -> None:
+    required = REQUIRED_COMMANDS_BY_KIND[activation_kind]
+    missing = [command for command in required if command not in commands]
+    if missing:
+        raise ValueError(
+            f"commands for {activation_kind} must include: {', '.join(missing)}"
+        )
+    positions = [commands.index(command) for command in required]
+    if positions != sorted(positions):
+        raise ValueError(
+            f"commands for {activation_kind} must preserve lifecycle order: "
+            f"{' -> '.join(required)}"
+        )
+
+
 def parse_commands(raw: str | None, activation_kind: str) -> list[str]:
     """Return the declared command sequence for an activation kind."""
     if raw is None or not raw.strip():
         commands = _commands_for_kind(activation_kind)
     else:
         commands = _clean_commands(raw)
-    if "init" not in commands:
-        raise ValueError("commands must include init")
+    _validate_lifecycle_contract(commands, activation_kind)
     return commands
 
 
@@ -309,6 +333,8 @@ def _validate_nu(
 
 def _artifact_for_target(version: dict, package_version: str, target: dict) -> dict:
     artifact = version.get("artifact", {})
+    if artifact.get("kind") == "source":
+        raise ValueError("source artifacts are not supported for lifecycle proof")
     available = artifact.get("targets")
     if isinstance(available, dict):
         if target["triple"] not in available:
