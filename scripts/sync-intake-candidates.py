@@ -250,7 +250,11 @@ def _live_status(
     else:
         parts.append(label)
     if version and info.get("version") != version:
-        parts.append(f"index@{info['version']}")
+        latest_version = info["version"]
+        latest_label = f"index@{latest_version}"
+        if latest_version in yanked_versions:
+            latest_label += " (yanked)"
+        parts.append(latest_label)
     return parts
 
 

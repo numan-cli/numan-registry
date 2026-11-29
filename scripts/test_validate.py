@@ -481,6 +481,37 @@ class LifecycleEvidenceYankedTests(unittest.TestCase):
     def setUpClass(cls):
         cls.validate = VALIDATE
 
+    def test_schema_rejects_null_yanked_metadata(self):
+        index = {
+            "schema_version": 1,
+            "updated_at": "2026-07-29T00:00:00Z",
+            "packages": [
+                {
+                    "id": {"owner": "acme", "name": "pkg"},
+                    "description": "pkg",
+                    "repo": "https://example.com/repo",
+                    "type": "module",
+                    "tags": [],
+                    "versions": [
+                        {
+                            "version": "1.0.0",
+                            "nu_version": "*",
+                            "artifact": {
+                                "kind": "archive",
+                                "url": "https://example.com/pkg.zip",
+                                "sha256": "a" * 64,
+                            },
+                            "yanked": None,
+                        }
+                    ],
+                }
+            ],
+        }
+        with self.assertRaises(jsonschema.ValidationError):
+            self.validate.validate_schema(
+                index, str(ROOT / "schemas" / "index-v1.json")
+            )
+
     def test_yanked_version_without_evidence_is_terminal(self):
         index = {
             "packages": [

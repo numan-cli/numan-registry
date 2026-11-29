@@ -112,16 +112,31 @@ class WorkflowSafetyTests(unittest.TestCase):
             text = (WORKFLOWS / name).read_text(encoding="utf-8")
             self.assertIn(f"ref: {sha}", text)
 
-    def test_production_materializes_candidate_before_validate_and_sign(self):
+    def test_production_validates_source_before_materializing_candidate(self):
         text = (WORKFLOWS / "production.yml").read_text(encoding="utf-8")
         validate = job_block(text, "validate", "sign-and-publish")
         publish = job_block(text, "sign-and-publish")
+        source_validation = (
+            "python scripts/validate.py --index registry/index.json --schema "
+            "schemas/index-v1.json --skip-signature --skip-artifacts"
+        )
+        candidate_validation = (
+            "python scripts/validate.py --index registry/index.json --schema "
+            "schemas/index-v1.json --skip-signature"
+        )
         self.assertIn("materialize_candidate.py", validate)
         self.assertIn("materialize_candidate.py", publish)
-        self.assertLess(validate.index("materialize_candidate.py"), validate.index("validate.py"))
+        self.assertIn(source_validation, validate)
+        candidate_validation_position = validate.rindex(candidate_validation)
+        self.assertLess(
+            validate.index(source_validation), validate.index("materialize_candidate.py")
+        )
+        self.assertLess(
+            validate.index("materialize_candidate.py"), candidate_validation_position
+        )
         self.assertLess(
             validate.index('cp "${RUNNER_TEMP}/materialized-index.json"'),
-            validate.index("validate.py"),
+            candidate_validation_position,
         )
         self.assertLess(publish.index("materialize_candidate.py"), publish.index("ci-sign.py"))
         self.assertLess(

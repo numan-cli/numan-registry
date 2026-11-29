@@ -246,6 +246,22 @@ class SyncIntakeCandidatesTests(unittest.TestCase):
             ["live (registry mirror)"],
         )
 
+    def test_live_status_marks_latest_version_yanked(self):
+        live = {
+            "acme/pkg": {
+                "version": "2.0.0",
+                "mirror": True,
+                "ci_built": False,
+                "upstream_asset": False,
+                "mixed": False,
+                "yanked_versions": {"2.0.0"},
+            }
+        }
+        self.assertEqual(
+            self.sync._live_status({"id": "acme/pkg", "version": "1.0.0"}, live),
+            ["live (registry mirror)", "index@2.0.0 (yanked)"],
+        )
+
     def test_package_status_prefers_mixed_over_mirror(self):
         entry = {"id": "acme/nu_plugin_partial", "version": "1.0.0"}
         live = {
