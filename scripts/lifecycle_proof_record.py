@@ -191,7 +191,7 @@ def build_preflight_failure(
     }
 
 
-def main(argv: list[str] | None = None) -> int:
+def _argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--commands-json", required=True)
@@ -215,33 +215,49 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Exit nonzero after writing a failed proof record",
     )
-    args = parser.parse_args(argv)
+    return parser
 
+
+def _expectation_from_args(args: argparse.Namespace) -> ProofExpectation:
+    return ProofExpectation(
+        commands=parse_commands(args.commands_json),
+        package=args.package,
+        package_version=args.package_version,
+        nu_version=args.nu_version,
+        evidence_url=args.evidence_url,
+    )
+
+
+def _proof_from_args(args: argparse.Namespace, expectation: ProofExpectation) -> dict:
     try:
-        expectation = ProofExpectation(
-            commands=parse_commands(args.commands_json),
-            package=args.package,
-            package_version=args.package_version,
-            nu_version=args.nu_version,
-            evidence_url=args.evidence_url,
-        )
-        try:
-            text = args.log.read_text(encoding="utf-8")
-            proof = build_proof(text, expectation, process_exit_code=args.exit_code)
-        except (OSError, ValueError):
-            if args.exit_code == 0 or not args.fallback_platform:
-                raise
-            proof = build_preflight_failure(expectation, args.fallback_platform)
-    except (OSError, ValueError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
+        text = args.log.read_text(encoding="utf-8")
+        return build_proof(text, expectation, process_exit_code=args.exit_code)
+    except (OSError, ValueError):
+        if args.exit_code == 0 or not args.fallback_platform:
+            raise
+        return build_preflight_failure(expectation, args.fallback_platform)
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
+
+def _write_proof(path: Path, proof: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
         json.dumps(proof, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
         newline="\n",
     )
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _argument_parser().parse_args(argv)
+
+    try:
+        expectation = _expectation_from_args(args)
+        proof = _proof_from_args(args, expectation)
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    _write_proof(args.output, proof)
     print(json.dumps(proof, separators=(",", ":"), ensure_ascii=False))
     if args.fail_on_failure and proof["result"] != "passed":
         return 1

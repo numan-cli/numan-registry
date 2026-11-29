@@ -144,8 +144,7 @@ def _sorted_proofs(proofs: list[dict]) -> list[dict]:
     )
 
 
-def parse_expected_targets(raw: str) -> set[tuple[str, str]]:
-    """Read and validate the target objects from the planner's matrix output."""
+def _decode_expected_targets(raw: str) -> list:
     try:
         targets = json.loads(raw)
     except json.JSONDecodeError as exc:
@@ -154,19 +153,28 @@ def parse_expected_targets(raw: str) -> set[tuple[str, str]]:
         targets = targets["include"]
     if not isinstance(targets, list) or not targets:
         raise ValueError("expected targets must be a non-empty JSON array")
+    return targets
+
+
+def _parse_expected_target(target: object) -> tuple[str, str]:
+    if not isinstance(target, dict):
+        raise ValueError("each expected target must be an object")
+    os_name = target.get("os")
+    arch = target.get("arch")
+    if not isinstance(os_name, str) or os_name not in OS_ORDER:
+        raise ValueError(f"unsupported expected target os {os_name!r}")
+    if not isinstance(arch, str) or arch not in ARCH_ORDER:
+        raise ValueError(f"unsupported expected target arch {arch!r}")
+    return os_name, arch
+
+
+def parse_expected_targets(raw: str) -> set[tuple[str, str]]:
+    """Read and validate the target objects from the planner's matrix output."""
     expected: set[tuple[str, str]] = set()
-    for target in targets:
-        if not isinstance(target, dict):
-            raise ValueError("each expected target must be an object")
-        os_name = target.get("os")
-        arch = target.get("arch")
-        if not isinstance(os_name, str) or os_name not in OS_ORDER:
-            raise ValueError(f"unsupported expected target os {os_name!r}")
-        if not isinstance(arch, str) or arch not in ARCH_ORDER:
-            raise ValueError(f"unsupported expected target arch {arch!r}")
-        key = (os_name, arch)
+    for target in _decode_expected_targets(raw):
+        key = _parse_expected_target(target)
         if key in expected:
-            raise ValueError(f"duplicate expected target {os_name}/{arch}")
+            raise ValueError(f"duplicate expected target {key[0]}/{key[1]}")
         expected.add(key)
     return expected
 

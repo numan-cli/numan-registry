@@ -282,6 +282,20 @@ def run_plan_scaffold(
         return outputs, ctx
 
 
+def _resolve_step_commands(step: dict, step_ctx: dict, source: str) -> tuple[list[str], str]:
+    if "uses" in step:
+        with_values = resolve_map(step.get("with", {}), step_ctx)
+        return action_commands(step["uses"], with_values, step_ctx), step["uses"]
+    if "run" not in step:
+        raise RuntimeError(f"step at {source} has neither run nor uses")
+    commands = [resolve_text(step["run"], step_ctx)]
+    working_directory = step.get("working-directory")
+    if working_directory:
+        resolved = resolve_text(working_directory, step_ctx)
+        commands.insert(0, f"cd {shlex.quote(resolved)}")
+    return commands, "run"
+
+
 def _resolve_emitted_step(
     item: dict,
     workflow_root: Path,
@@ -304,19 +318,7 @@ def _resolve_emitted_step(
         return None
 
     source = f"{reusable_path.relative_to(workflow_root)}:{item['line']}"
-    if "uses" in step:
-        with_values = resolve_map(step.get("with", {}), step_ctx)
-        commands = action_commands(step["uses"], with_values, step_ctx)
-        kind = step["uses"]
-    else:
-        if "run" not in step:
-            raise RuntimeError(f"step at {source} has neither run nor uses")
-        commands = [resolve_text(step["run"], step_ctx)]
-        working_directory = step.get("working-directory")
-        if working_directory:
-            resolved = resolve_text(working_directory, step_ctx)
-            commands.insert(0, f"cd {shlex.quote(resolved)}")
-        kind = "run"
+    commands, kind = _resolve_step_commands(step, step_ctx, source)
 
     return {
         "always": always,
