@@ -353,18 +353,6 @@ class ProductionLifecycleProofGateTests(unittest.TestCase):
         self.assertIn("lifecycle proof gate passed for 0", stderr)
         self.assertIn("Signed", stdout)
 
-    def test_yanked_version_is_not_checked_for_proofs(self):
-        package = self._package(proofs=[])
-        package["versions"][0]["yanked"] = {
-            "reason_code": "nu-parser-incompatible",
-            "evidence_url": "https://example.com/evidence.md",
-        }
-        rc, signed, _stdout, stderr = self._run(self._index(package))
-
-        self.assertEqual(rc, 0)
-        self.assertTrue(signed)
-        self.assertIn("lifecycle proof gate passed for 0", stderr)
-
     def test_non_production_signing_is_unchanged(self):
         package = self._package()
         rc, signed, stdout, stderr = self._run(self._index(package), production=False)

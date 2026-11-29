@@ -70,7 +70,6 @@ def _usable_commands(proof):
         and all(isinstance(command, str) and command.strip() for command in commands)
     )
 
-
 def _successful_proofs(proofs):
     return [
         proof
@@ -160,10 +159,6 @@ def proof_coverage_error(version):
 
 def _version_proof_error(package, version):
     if not isinstance(version, dict):
-        return 0, None
-    # Yanked versions are terminal and are excluded from production before
-    # signing; if one reaches this gate, it is not activatable.
-    if "yanked" in version:
         return 0, None
     source = activation_source(package, version)
     if source is None:

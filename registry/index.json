@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-11-12T14:03:58Z",
+  "updated_at": "2026-11-02T07:51:19Z",
   "registry_revision": "seed-2026-07-02",
   "packages": [
     {
@@ -2043,7 +2043,7 @@
                 "gc"
               ],
               "timestamp": "2026-11-11T11:13:52Z",
-              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-linux-lifecycle/linux-dns/proof.json"
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-linux-lifecycle/dead10ck_nu_plugin_dns__4.0.10__nu-0.113.1__linux-x86_64.log"
             },
             {
               "os": "linux",
@@ -5768,7 +5768,7 @@
                 "gc"
               ],
               "timestamp": "2026-11-11T11:13:38Z",
-              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-linux-lifecycle/linux-net/proof.json"
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-linux-lifecycle/fennewald_nu_plugin_net__1.9.0__nu-0.103.0__linux-x86_64.log"
             },
             {
               "os": "macos",

@@ -196,8 +196,8 @@ def build_steps(
     unknown = sorted(set(commands) - set(by_name))
     if unknown:
         raise ValueError(f"unsupported lifecycle command(s): {', '.join(unknown)}")
-    if "init" not in commands:
-        raise ValueError("commands must include init")
+    if "init" not in commands or "install" not in commands:
+        raise ValueError("commands must include init and install")
     return [by_name[command] for command in commands]
 
 
@@ -239,7 +239,11 @@ def run_nu_check(
     env: dict[str, str],
 ) -> subprocess.CompletedProcess[str]:
     """Run one real-Nu check after activation in the isolated Numan home."""
-    print(f"==> nu check: {command}", flush=True)
+    display_command = command
+    for value in env.values():
+        if value and len(value) >= 4 and value in display_command:
+            display_command = display_command.replace(value, "[REDACTED]")
+    print(f"==> nu check: {display_command}", flush=True)
     return subprocess.run(
         [str(nu), "-c", command],
         env=env,
@@ -311,7 +315,7 @@ def forward_environment(names: list[str] | tuple[str, ...]) -> dict[str, str]:
     forwarded = {}
     for name in names:
         if not _ENV_NAME.fullmatch(name):
-            raise ValueError(f"invalid environment variable name: {name!r}")
+            raise ValueError("invalid environment variable name; expected [A-Za-z_][A-Za-z0-9_]*")
         if name.upper() in _RESERVED_ENV:
             raise ValueError(f"refusing to forward reserved environment variable: {name}")
         if name not in os.environ:
@@ -700,7 +704,8 @@ def main(argv: list[str] | None = None) -> int:
         "--nu-check",
         help=(
             "Exact Nushell command to run after activation and before doctor; "
-            "a nonzero exit fails the lifecycle proof."
+            "a nonzero exit fails the lifecycle proof. Do not include credential "
+            "literals; use --forward-env instead."
         ),
     )
     parser.add_argument(

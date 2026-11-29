@@ -24,27 +24,29 @@ Omit `--numan` / `--nu` to use whatever is on `PATH`.
 `.github/workflows/lifecycle-proof.yml` is the reusable runner. It accepts a
 package id, exact package version, exact Nu version, a JSON target list, an
 optional activation kind, and optional explicit lifecycle commands. The plan
-job resolves the target matrix and command sequence; the proof jobs verify the
-Nu archive against the upstream `SHA256SUMS`, download the matching Numan
-release asset and verify it against `SHA256SUMS`, or build the tagged Numan
-source when that platform asset is absent. Each target emits a log plus an
+job resolves the target matrix and command sequence. Every proof job verifies
+the Nu archive against the upstream `Nu-SHA256SUMS`. Linux and macOS jobs
+download the matching Numan release asset and verify it against `SHA256SUMS`,
+or build tagged Numan source when that platform asset is absent; Windows builds
+Numan from the requested tag. Each target emits a log plus an
 index-format proof record, and the collector writes `proofs.json` and
 `proofs.md` artifacts. Windows uses the existing Windows proof mechanism:
 `hustcer/setup-nu` installs the exact Nu version, `numan` is built from the
 requested tag with `cargo build --locked --release`, and the same
 `scripts/lifecycle-prove.py` commands run with `nu.exe` and `numan.exe`.
 Windows logs carry the same headers and produce the same index-format proof
-record as Linux and macOS. Because `setup-nu` installs Nu directly rather than
-from the release archive, the Windows log records the installed `nu.exe`
-SHA-256 and leaves `nu_archive_sha256` empty; the proof record still binds the
-exact Nu version and target.
+record as Linux and macOS. Windows verifies and extracts the exact Nu release
+archive before running `nu.exe`; the log records its archive SHA-256 and the
+installed executable SHA-256.
 
-On 2026-11-12, the Windows x86_64 matrix target was exercised locally for
+On 2026-11-12, the Windows x86_64 runner path was exercised locally for
 `tonythethompson/nu_plugin_qr_maker@1.2.0` on Nu 0.114.1. The planner emitted
 `windows-latest`, `x86_64-pc-windows-msvc`, and `.zip`; the run used the
 hash-verified Nu 0.114.1 Windows archive and Numan 0.4.0 (local debug build)
 and passed the full plugin lifecycle with 0 doctor errors. The log and proof
-record are in
+record are exploratory local evidence only: this package is absent from the
+committed index, so the proof cannot be consumed as production evidence. The
+files are in
 [`evidence/2026-11-12-windows-x86_64-lifecycle/`](evidence/2026-11-12-windows-x86_64-lifecycle/).
 The proof ran on the enrolled Windows host because the Windows workflow changes
 were not yet published; it did not execute the GitHub-hosted Windows job.
@@ -84,15 +86,15 @@ gh workflow run lifecycle-proof.yml \
 is omitted, the plan uses the standard sequence for that kind: the full
 `init -> registry sync -> search -> info -> install -> activate -> doctor ->
 list -> deactivate -> remove -> gc` for plugins; module commands add the module
-vendor-autoload probe where applicable; install-only and completion packages
-use their narrower declared lifecycle. Pass `commands` as a JSON list to
+vendor-autoload probe where applicable. Packages inferred as `install-only` use
+the narrow sequence; declared `nu-completion` packages use the standard
+sequence. Pass `commands` as a JSON list to
 override the sequence for a package with a specific contract.
 
 The workflow has three triggers. `pull_request` runs the checked-in default
-self-test before the runner lands on the default branch. `workflow_dispatch`
-can run any branch containing the workflow before merge and remains available
-from the default branch afterward. `workflow_call` lets another workflow
-reuse it and receive the collected proof array as an output. `artifact_prefix`
+self-test before merge. `workflow_dispatch` is available once the workflow
+exists on the default branch. `workflow_call` lets another workflow in this
+repository reuse it and receive the collected proof array as an output. `artifact_prefix`
 is an optional `workflow_call` input for callers that launch parallel proofs;
 it keeps each call's logs and collected proofs distinct. `artifact_summary_prefix`
 names the collected summary artifact and defaults to the historical
@@ -177,55 +179,10 @@ the same immutable ref for the `uses:` reference and `registry_ref`, as shown
 above. Same-repository callers can leave all three inputs at their defaults and
 continue using the local wrapper.
 
-### Platform-proof coverage audit
+### Planned: platform-proof coverage audit
 
-[`platform-coverage-audit.yml`](../.github/workflows/platform-coverage-audit.yml)
-runs when `registry/index.json` changes on a pull request or lands on `main`.
-The job deliberately checks out only the head commit, then
-`scripts/resolve_coverage_base.py` fetches the exact pull-request base SHA (or
-the pushed commit's parent). Fork pull requests use the base repository's SHA;
-if the runner rejects an exact-SHA fetch, the resolver falls back to a read-only
-GitHub contents API request. `workflow_dispatch` can compare against an
-explicit ref. If the base commit has no index—including the first commit that
-introduces
-`registry/index.json`—the resolver sets `base_missing=true` and the audit
-reports every current target as new instead of failing or claiming zero
-drift. It then classifies every published binary target as covered, missing,
-yanked, or unmapped. A target is covered only when a proof for that exact
-platform has a passing result, a non-empty lifecycle command list, and a Nu
-version satisfying the version's claimed `nu_version` range. This is the same
-proof standard used by production signing; `verified_with` and another
-platform's proof are not substitutes.
-
-The job appends a target-level report to the GitHub step summary and uploads
-`platform-coverage.json` and `platform-coverage.md`. It is report-only: it does
-not sign, publish, or mutate the registry. To run the same audit locally with a
-materialized base index:
-
-```bash
-python scripts/audit_platform_coverage.py \
-  --index registry/index.json \
-  --base-index /path/to/base-index.json \
-  --report-json /tmp/platform-coverage.json \
-  --report-md /tmp/platform-coverage.md
-```
-
-For a first-commit or otherwise missing base index, use `--base-missing`; it
-reports every current target as added rather than silently producing a
-current-only snapshot:
-
-```bash
-python scripts/audit_platform_coverage.py \
-  --index registry/index.json \
-  --base-missing \
-  --report-json /tmp/platform-coverage.json \
-  --report-md /tmp/platform-coverage.md
-```
-
-`--fail-on-regression` is available for callers that want a covered target
-becoming missing, yanked, or removed to fail the command. The workflow does
-not enable it by default, so drift is reported without silently turning an
-intentional catalog change into a blocked merge.
+The coverage-audit workflow and its resolver/report scripts are not implemented
+yet. This section will be expanded when those files are available.
 
 ### Pinned Linux reproducibility
 
@@ -300,9 +257,9 @@ local candidate run is package lifecycle evidence, not production trust or a
 production deployment.
 
 Child processes receive a private home, config, data, cache and temp directory
-under the test root. Inherited credentials, `NUPM_HOME` and unsigned-verification
-bypasses are not forwarded unless explicitly named with `--forward-env`, and
-then only to the Nu check process. A real-Nu preflight refuses plugin registry or data
+under the test root. Inherited credentials are not forwarded unless explicitly
+named with `--forward-env`, and then only to the Nu check process; `NUPM_HOME`,
+`NUMAN_ROOT` and unsigned-verification bypasses are always refused. A real-Nu preflight refuses plugin registry or data
 paths outside that home. Modules also require an isolated vendor-autoload target;
 plugins can be proved on older Nu versions without that module target. Each step
 has a five-minute timeout. Logs print executable hashes and the candidate file
@@ -326,8 +283,8 @@ are recorded with `2026-10-19T00:00:00Z` for the same reason; each evidence URL
 points at commit `82b2ce7`. On 2026-11-11, the 76 remaining activatable versions were run on Windows
 x86_64 against their exact `verified_with` Nu versions (83 runs). The
 candidate index was served over a loopback registry with an ephemeral key;
-the client was `numan 0.4.0` (debug) and every Nu archive was verified
-against the release `SHA256SUMS`. The logs and per-run metadata are in
+the client was `numan 0.4.0` (debug); downloaded Nu archives were verified
+against the release `SHA256SUMS`, and 0.113.1 reused a cached real-Nu root pinned by `nu_exe_sha256`. The logs and per-run metadata are in
 [`evidence/2026-11-11-lifecycle/`](evidence/2026-11-11-lifecycle/).
 The batch produced 78 passes and 5 failures. Passing runs are
 recorded with their actual timestamps; failed runs are recorded with
@@ -382,17 +339,14 @@ for Nu 0.114.1.
 `evidence_tier: provisional` before production signing, so they cannot claim a
 lifecycle pass.
 
-The three remaining 2026-11-11 failures were marked `yanked` in
-`registry/index.json` after their failed proof records and concrete deferral
-reasons established that no supported Numan/Nu host could activate them. The
-provisional evidence tier is retained as history; `yanked` is the terminal
-availability signal. `nu_plugin_net` and `nu_plugin_dns` were restored to
-`evidence_tier: proven` after their Linux x86_64 proofs passed. The triage
-record is in
+The three remaining 2026-11-11 failures were moved to
+`evidence_tier: provisional` in `registry/index.json` with their failed proof
+records and concrete deferral reasons. `nu_plugin_net` and `nu_plugin_dns` were
+restored to `evidence_tier: proven` after their Linux x86_64 proofs passed. The
+triage record is in
 [`evidence/2026-11-11-lifecycle/triage.json`](evidence/2026-11-11-lifecycle/triage.json).
-`scripts/materialize_candidate.py` excludes both provisional and yanked
-versions, so they cannot claim a production lifecycle pass and do not block
-signing. The earlier
+`scripts/materialize_candidate.py` excludes the remaining provisional versions,
+so they cannot claim a production lifecycle pass and do not block signing. The earlier
 `dead10ck/nu_plugin_dns@4.0.11` candidate remains in
 `registry/provisional.json`. Staging combines both catalogs using
 `scripts/prepare-staging.py`; its ephemeral signature does not grant production
@@ -407,7 +361,7 @@ python3 scripts/lifecycle-prove.py --package owner/name \
 
 After a candidate earns real lifecycle evidence, move that exact version into
 `registry/index.json`, record `verified_with`, set `evidence_tier` to `proven`,
-remove its deferral and any `yanked` marker, and remove it from the provisional
+remove its deferral, and remove it from the provisional
 catalog. The staging merge rejects an attempt to overwrite
 a version already in production. Keep package identity, immutable source, and
 artifact hashes intact; changed payloads require a new version and intake.
