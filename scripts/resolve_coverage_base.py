@@ -111,21 +111,29 @@ def _resolve_commit(base_ref: str) -> tuple[str | None, str]:
     return resolved.stdout.strip(), "fetched"
 
 
-def _read_index(commit: str, index_path: str) -> tuple[str | None, str | None]:
+def _read_index(
+    commit: str, index_path: str
+) -> tuple[str | None, str | None, bool]:
     exists = _git("cat-file", "-e", f"{commit}:{index_path}")
     if exists.returncode != 0:
-        return None, f"base commit has no {index_path}"
+        return None, f"base commit has no {index_path}", True
     shown = _git("show", f"{commit}:{index_path}")
     if shown.returncode != 0:
-        return None, f"cannot read {index_path} from base commit"
-    return shown.stdout, None
+        return None, f"cannot read {index_path} from base commit", False
+    return shown.stdout, None, False
 
 
-def _api_fetch(base_ref: str, index_path: str) -> tuple[str | None, str | None]:
+def _api_fetch(
+    base_ref: str, index_path: str
+) -> tuple[str | None, str | None, bool]:
     token = _env("GITHUB_TOKEN")
     repository = _env("GITHUB_REPOSITORY")
     if not token or not repository:
-        return None, "GitHub API fallback is unavailable without a token/repository"
+        return (
+            None,
+            "GitHub API fallback is unavailable without a token/repository",
+            False,
+        )
 
     api_url = _env("GITHUB_API_URL", DEFAULT_API_URL).rstrip("/")
     encoded_path = parse.quote(index_path, safe="/")
@@ -141,32 +149,38 @@ def _api_fetch(base_ref: str, index_path: str) -> tuple[str | None, str | None]:
     )
     try:
         with request.urlopen(req, timeout=30) as response:
-            return response.read().decode("utf-8"), None
+            return response.read().decode("utf-8"), None, False
     except error.HTTPError as exc:
         if exc.code == 404:
-            return None, f"base index is absent from the base revision (HTTP 404)"
-        return None, f"GitHub API returned HTTP {exc.code}"
-    except (error.URLError, TimeoutError) as exc:
-        return None, f"GitHub API request failed: {exc}"
+            return None, "base index is absent from the base revision (HTTP 404)", True
+        return None, f"GitHub API returned HTTP {exc.code}", False
+    except (error.URLError, TimeoutError, OSError) as exc:
+        return None, f"GitHub API request failed: {exc}", False
 
 
 def _materialize(base_ref: str, index_path: str, base_path: Path) -> str | None:
     commit, commit_detail = _resolve_commit(base_ref)
     if commit:
-        contents, read_detail = _read_index(commit, index_path)
+        contents, read_detail, index_missing = _read_index(commit, index_path)
         if contents is not None:
             base_path.write_text(contents, encoding="utf-8", newline="\n")
             return f"`{base_ref}` (`{commit[:12]}`)"
-        if read_detail:
+        if index_missing:
             _base_missing(read_detail)
             return None
+        raise ResolveError(read_detail or f"cannot read {index_path} from base commit")
 
-    contents, api_detail = _api_fetch(base_ref, index_path)
-    if contents is None:
-        _base_missing(api_detail or commit_detail or "base index unavailable")
+    contents, api_detail, index_missing = _api_fetch(base_ref, index_path)
+    if contents is not None:
+        base_path.write_text(contents, encoding="utf-8", newline="\n")
+        return f"`{base_ref}` (GitHub contents API)"
+    if index_missing:
+        _base_missing(api_detail or "base index is absent from the base revision")
         return None
-    base_path.write_text(contents, encoding="utf-8", newline="\n")
-    return f"`{base_ref}` (GitHub contents API)"
+    detail = api_detail or "GitHub API fallback failed"
+    if commit_detail:
+        detail = f"git could not resolve the base ({commit_detail}); {detail}"
+    raise ResolveError(detail)
 
 
 def main() -> int:
@@ -177,15 +191,15 @@ def main() -> int:
         _env("PUSH_BEFORE"),
         _env("INPUT_BASE_REF"),
     )
-    if not base_ref:
-        return _base_missing("no base revision exists for this run")
-    if BASE_REF_RE.fullmatch(base_ref) is None:
-        return _base_missing(f"invalid base revision: {base_ref!r}")
-
-    index_path = _env("INDEX_PATH", DEFAULT_INDEX_PATH)
-    base_path = Path(_env("RUNNER_TEMP", ".")) / "base-index.json"
-    base_path.parent.mkdir(parents=True, exist_ok=True)
     try:
+        if not base_ref:
+            return _base_missing("no base revision exists for this run")
+        if BASE_REF_RE.fullmatch(base_ref) is None:
+            raise ResolveError(f"invalid base revision: {base_ref!r}")
+
+        index_path = _env("INDEX_PATH", DEFAULT_INDEX_PATH)
+        base_path = Path(_env("RUNNER_TEMP", ".")) / "base-index.json"
+        base_path.parent.mkdir(parents=True, exist_ok=True)
         source = _materialize(base_ref, index_path, base_path)
         if source is None:
             return 0
