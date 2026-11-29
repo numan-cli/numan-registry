@@ -18,6 +18,7 @@ Cross-repository checkout steps copy the registry tree from the explicit
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import json
 import os
 import shlex
@@ -296,17 +297,19 @@ def _resolve_step_commands(step: dict, step_ctx: dict, source: str) -> tuple[lis
     return commands, "run"
 
 
-def _resolve_emitted_step(
-    item: dict,
-    workflow_root: Path,
-    reusable_path: Path,
-    job_label: str,
-    job_env: dict[str, str],
-    job_ctx: dict,
-):
+@dataclass(frozen=True)
+class EmittedStepContext:
+    workflow_root: Path
+    reusable_path: Path
+    job_label: str
+    job_env: dict[str, str]
+    job_context: dict
+
+
+def _resolve_emitted_step(item: dict, context: EmittedStepContext):
     step = item["step"]
-    step_ctx = dict(job_ctx)
-    step_ctx["env"] = {**job_ctx["env"], **job_env}
+    step_ctx = dict(context.job_context)
+    step_ctx["env"] = {**context.job_context["env"], **context.job_env}
     step_ctx["env"].update(
         {
             key: resolve_text(value, step_ctx)
@@ -317,24 +320,26 @@ def _resolve_emitted_step(
     if not enabled:
         return None
 
-    source = f"{reusable_path.relative_to(workflow_root)}:{item['line']}"
+    source = (
+        f"{context.reusable_path.relative_to(context.workflow_root)}:{item['line']}"
+    )
     commands, kind = _resolve_step_commands(step, step_ctx, source)
 
     return {
         "always": always,
         "source": source,
         "manifest": {
-            "job": job_label,
+            "job": context.job_label,
             "source": source,
             "line_text": source_line(
-                reusable_path.read_text(encoding="utf-8"), item["line"]
+                context.reusable_path.read_text(encoding="utf-8"), item["line"]
             ),
             "kind": kind,
             "commands": commands,
         },
         "command": _isolated_step_command(
             commands,
-            {**job_env, **resolve_map(step.get("env", {}), step_ctx)},
+            {**context.job_env, **resolve_map(step.get("env", {}), step_ctx)},
         ),
     }
 
@@ -397,10 +402,15 @@ def _append_job_steps(
     script_lines.extend(
         f"export {key}={json.dumps(str(value))}" for key, value in job_env.items()
     )
+    resolution_context = EmittedStepContext(
+        workflow_root=workflow_root,
+        reusable_path=reusable_path,
+        job_label=job_label,
+        job_env=job_env,
+        job_context=job_ctx,
+    )
     for item in workflow_steps(reusable, reusable_root, job_label, reusable_text):
-        emitted = _resolve_emitted_step(
-            item, workflow_root, reusable_path, job_label, job_env, job_ctx
-        )
+        emitted = _resolve_emitted_step(item, resolution_context)
         if emitted is not None:
             _append_emitted_step(script_lines, manifest, emitted)
     script_lines.append('if [ "${JOB_FAILED}" -ne 0 ]; then OVERALL_FAILED=1; fi')
