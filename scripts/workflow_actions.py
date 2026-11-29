@@ -68,30 +68,37 @@ def _rust_toolchain_commands(values: dict, _registry_checkout: str) -> list[str]
     ]
 
 
+def _upload_path_command(name: str, item: str) -> str:
+    if item.endswith("/"):
+        return (
+            f"if [ -d '{item}' ]; then cp -a '{item}/.' /out/artifacts/{name}/; matched=1; fi"
+        )
+    return (
+        f"if [ -e '{item}' ]; then cp -a '{item}' /out/artifacts/{name}/; matched=1; fi"
+    )
+
+
+def _upload_missing_command(name: str, missing: str) -> str:
+    if missing == "error":
+        return f"if [ \"$matched\" -eq 0 ]; then echo 'no files found for artifact {name}' >&2; exit 1; fi"
+    return f"if [ \"$matched\" -eq 0 ]; then echo 'warning: no files found for artifact {name}' >&2; fi"
+
+
 def _upload_commands(values: dict, _registry_checkout: str) -> list[str]:
     name = values.get("name", "")
     path = values.get("path", "")
-    if not name or not path:
+    if not name:
+        raise RuntimeError("upload-artifact needs name and path")
+    if not path:
         raise RuntimeError("upload-artifact needs name and path")
     commands = [f"mkdir -p /out/artifacts/{name}", "matched=0"]
-    for item in [line.strip() for line in path.splitlines() if line.strip()]:
-        if item.endswith("/"):
-            commands.append(
-                f"if [ -d '{item}' ]; then cp -a '{item}/.' /out/artifacts/{name}/; matched=1; fi"
-            )
-        else:
-            commands.append(
-                f"if [ -e '{item}' ]; then cp -a '{item}' /out/artifacts/{name}/; matched=1; fi"
-            )
+    commands.extend(
+        _upload_path_command(name, line.strip())
+        for line in path.splitlines()
+        if line.strip()
+    )
     missing = values.get("if-no-files-found", "warn")
-    if missing == "error":
-        commands.append(
-            f"if [ \"$matched\" -eq 0 ]; then echo 'no files found for artifact {name}' >&2; exit 1; fi"
-        )
-    else:
-        commands.append(
-            f"if [ \"$matched\" -eq 0 ]; then echo 'warning: no files found for artifact {name}' >&2; fi"
-        )
+    commands.append(_upload_missing_command(name, missing))
     return commands
 
 
