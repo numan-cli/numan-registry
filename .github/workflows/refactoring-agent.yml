@@ -7,19 +7,11 @@ on:
         description: Pull request to refactor
         required: true
         type: number
-  issue_comment:
-    types: [created]
 
 permissions: {}
 
 jobs:
   refactor:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.issue.pull_request != null &&
-      startsWith(github.event.comment.body, '/cs-agent') &&
-      (contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) ||
-       github.event.comment.user.login == 'codescene-access[bot]'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -31,8 +23,8 @@ jobs:
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         with:
-          pr_number: ${{ inputs.pr_number || github.event.issue.number }}
-          command: ${{ (github.event_name == 'workflow_dispatch' || github.event.comment.body == '/cs-agent') && '/cs-agent skill:fix-code-health-degradations' || github.event.comment.body }}
+          pr_number: ${{ inputs.pr_number }}
+          command: /cs-agent skill:fix-code-health-degradations
           model: ${{ vars.CODESCENE_AGENT_MODEL || 'console-fireworks-ai/auto' }}
           codescene_token: ${{ secrets.CODESCENE_ACCESS_TOKEN }}
 

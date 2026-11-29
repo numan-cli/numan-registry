@@ -34,6 +34,39 @@ def job_block(text: str, name: str, next_name: str | None = None) -> str:
 
 
 class WorkflowSafetyTests(unittest.TestCase):
+    def test_privileged_agent_workflows_use_trusted_dispatch_paths(self):
+        opencode = (WORKFLOWS / "opencode.yml").read_text(encoding="utf-8")
+        self.assertNotRegex(opencode, r"(?m)^  issue_comment:")
+        self.assertIn("pull_request_review_comment:", opencode)
+        self.assertIn(
+            'contains(fromJSON(\'["OWNER", "MEMBER", "COLLABORATOR"]\')', opencode
+        )
+        self.assertNotIn("CONTRIBUTOR", opencode)
+
+        refactoring = (WORKFLOWS / "refactoring-agent.yml").read_text(encoding="utf-8")
+        self.assertNotRegex(refactoring, r"(?m)^  issue_comment:")
+        self.assertIn("workflow_dispatch:", refactoring)
+        self.assertNotIn("github.event.comment", refactoring)
+
+    def test_lifecycle_prove_dispatch_input_is_validated_and_passed_as_data(self):
+        workflow = (WORKFLOWS / "lifecycle-prove-windows.yml").read_text(encoding="utf-8")
+        resolve = workflow.split("      - name: Resolve package list", 1)[1].split(
+            "      - name:", 1
+        )[0]
+        resolve_script = resolve.split("run: |", 1)[1]
+        self.assertIn("DISPATCH_PACKAGES: ${{ inputs.packages }}", resolve)
+        self.assertIn("$env:DISPATCH_PACKAGES", resolve_script)
+        self.assertIn("-notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'", resolve_script)
+        self.assertNotIn("${{ inputs.packages }}", resolve_script)
+
+        prove = workflow.split("      - name: Run lifecycle-prove for each package", 1)[1].split(
+            "      - name:", 1
+        )[0]
+        prove_script = prove.split("run: |", 1)[1]
+        self.assertIn("PACKAGES: ${{ steps.pkgs.outputs.packages }}", prove)
+        self.assertIn("$env:PACKAGES", prove_script)
+        self.assertNotIn("${{ steps.pkgs.outputs.packages }}", prove_script)
+
     def test_every_action_is_pinned_to_full_commit(self):
         """Verify that every GitHub Actions workflow action references a full commit SHA."""
         for name in ("repo-safety.yml", "staging.yml", "production.yml", "watch-indexed-updates.yml"):
