@@ -15,18 +15,19 @@ import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 from lifecycle_proof_plan import TARGETS
 from nu_version_constraint import matches_nu_constraint, parse_exact_nu_version
 
 AUDIT_SCHEMA = "numan-platform-coverage-audit-v1"
+PLATFORM_INDEPENDENT = "platform-independent"
 TARGET_ORDER = (
     "linux/x86_64",
     "linux/aarch64",
     "macos/x86_64",
     "macos/aarch64",
     "windows/x86_64",
+    PLATFORM_INDEPENDENT,
 )
 TARGET_BY_TRIPLE = {
     spec["triple"]: target for target, spec in TARGETS.items()
@@ -41,14 +42,19 @@ class CoverageError(ValueError):
     """Raised when an index cannot be audited safely."""
 
 
+def _identity_component(identity: dict, field: str) -> str:
+    value = identity.get(field)
+    if not isinstance(value, str) or not value:
+        raise CoverageError("package.id must contain non-empty owner and name")
+    return value
+
+
 def _package_label(package: dict) -> str:
     identity = package.get("id")
     if not isinstance(identity, dict):
         raise CoverageError("package.id must be an object")
-    owner = identity.get("owner")
-    name = identity.get("name")
-    if not isinstance(owner, str) or not owner or not isinstance(name, str) or not name:
-        raise CoverageError("package.id must contain non-empty owner and name")
+    owner = _identity_component(identity, "owner")
+    name = _identity_component(identity, "name")
     return f"{owner}/{name}"
 
 
@@ -59,14 +65,25 @@ def _version_label(version: dict) -> str:
     return value
 
 
+def _binary_targets(artifact: dict) -> list[str] | None:
+    if artifact.get("kind") != "binary":
+        return None
+    targets = artifact.get("targets")
+    if isinstance(targets, dict) and targets:
+        return sorted(targets)
+    return None
+
+
 def _artifact_targets(version: dict) -> list[str]:
     artifact = version.get("artifact")
     if not isinstance(artifact, dict):
         return []
-    targets = artifact.get("targets")
-    if not isinstance(targets, dict):
-        return []
-    return sorted(targets)
+    binary_targets = _binary_targets(artifact)
+    if binary_targets is not None:
+        return binary_targets
+    if isinstance(artifact.get("url"), str) and artifact["url"]:
+        return [PLATFORM_INDEPENDENT]
+    return []
 
 
 def _usable_commands(proof: dict) -> bool:
@@ -101,11 +118,9 @@ def _usable_target_proofs(proofs: list[dict]) -> tuple[list[dict], str | None]:
     return (usable, None) if usable else ([], "unusable_commands")
 
 
-def _newest_matching_proof(version: dict, proofs: list[dict]) -> tuple[dict | None, str | None]:
-    constraint = version.get("nu_version")
-    if not isinstance(constraint, str) or not constraint.strip():
-        return None, "invalid_constraint"
-
+def _matching_proof_versions(
+    proofs: list[dict], constraint: str
+) -> tuple[list[tuple[tuple[int, int, int], dict]], bool]:
     matching: list[tuple[tuple[int, int, int], dict]] = []
     invalid_constraint = False
     for proof in proofs:
@@ -117,6 +132,14 @@ def _newest_matching_proof(version: dict, proofs: list[dict]) -> tuple[dict | No
                 matching.append((parse_exact_nu_version(value), proof))
         except ValueError:
             invalid_constraint = True
+    return matching, invalid_constraint
+
+
+def _newest_matching_proof(version: dict, proofs: list[dict]) -> tuple[dict | None, str | None]:
+    constraint = version.get("nu_version")
+    if not isinstance(constraint, str) or not constraint.strip():
+        return None, "invalid_constraint"
+    matching, invalid_constraint = _matching_proof_versions(proofs, constraint)
     if not matching:
         return None, "nu_mismatch" if not invalid_constraint else "invalid_constraint"
     _, newest = max(matching, key=lambda item: item[0])
@@ -138,8 +161,26 @@ def _matching_target_proofs(
     return ([proof], None) if proof else ([], reason)
 
 
+def _matching_platform_independent_proofs(
+    version: dict,
+) -> tuple[list[dict], str | None]:
+    proofs = version.get("proofs")
+    if not isinstance(proofs, list):
+        return [], "no_proof"
+    records = [proof for proof in proofs if isinstance(proof, dict)]
+    usable, reason = _usable_target_proofs(records)
+    if reason:
+        return [], reason
+    proof, reason = _newest_matching_proof(version, usable)
+    return ([proof], None) if proof else ([], reason)
+
+
 def _target_entry(package: str, version: dict, triple: str) -> dict:
-    target = TARGET_BY_TRIPLE.get(triple)
+    target = (
+        PLATFORM_INDEPENDENT
+        if triple == PLATFORM_INDEPENDENT
+        else TARGET_BY_TRIPLE.get(triple)
+    )
     version_value = _version_label(version)
     entry = {
         "package": package,
@@ -159,7 +200,10 @@ def _target_entry(package: str, version: dict, triple: str) -> dict:
         entry.update(state=YANKED, reason="yanked")
         return entry
 
-    matching, reason = _matching_target_proofs(version, target)
+    if target == PLATFORM_INDEPENDENT:
+        matching, reason = _matching_platform_independent_proofs(version)
+    else:
+        matching, reason = _matching_target_proofs(version, target)
     if matching:
         proof = matching[0]
         entry.update(
@@ -247,39 +291,49 @@ def _summarize(entries: list[dict], source: str) -> dict:
     }
 
 
+def _version_entries(package_label: str, version: dict) -> list[dict]:
+    if not isinstance(version, dict):
+        raise CoverageError(f"{package_label}: each version must be an object")
+    _version_label(version)
+    return [
+        _target_entry(package_label, version, triple)
+        for triple in _artifact_targets(version)
+    ]
+
+
+def _package_entries(package: dict) -> list[dict]:
+    if not isinstance(package, dict):
+        raise CoverageError("each package must be an object")
+    package_label = _package_label(package)
+    versions = package.get("versions")
+    if not isinstance(versions, list):
+        raise CoverageError(f"{package_label}: versions must be a list")
+    return [entry for version in versions for entry in _version_entries(package_label, version)]
+
+
+def _ensure_unique_entries(entries: list[dict]) -> None:
+    seen: set[tuple[str, str, str]] = set()
+    for entry in entries:
+        key = _entry_key(entry)
+        if key in seen:
+            raise CoverageError("duplicate package/version/target: " + " / ".join(key))
+        seen.add(key)
+
+
+def _snapshot_entries(index: dict) -> list[dict]:
+    packages = index.get("packages")
+    if not isinstance(packages, list):
+        raise CoverageError("index.packages must be a list")
+    entries = [entry for package in packages for entry in _package_entries(package)]
+    _ensure_unique_entries(entries)
+    return sorted(entries, key=_entry_sort_key)
+
+
 def build_snapshot(index: dict, source: str = "head") -> dict:
     """Build a deterministic target-level coverage snapshot."""
     if not isinstance(index, dict):
         raise CoverageError("index must be a JSON object")
-    packages = index.get("packages")
-    if not isinstance(packages, list):
-        raise CoverageError("index.packages must be a list")
-
-    entries: list[dict] = []
-    seen: set[tuple[str, str, str]] = set()
-    for package in packages:
-        if not isinstance(package, dict):
-            raise CoverageError("each package must be an object")
-        package_label = _package_label(package)
-        versions = package.get("versions")
-        if not isinstance(versions, list):
-            raise CoverageError(f"{package_label}: versions must be a list")
-        for version in versions:
-            if not isinstance(version, dict):
-                raise CoverageError(f"{package_label}: each version must be an object")
-            version_label = _version_label(version)
-            for triple in _artifact_targets(version):
-                entry = _target_entry(package_label, version, triple)
-                key = _entry_key(entry)
-                if key in seen:
-                    raise CoverageError(
-                        "duplicate package/version/target: "
-                        + " / ".join(key)
-                    )
-                seen.add(key)
-                entries.append(entry)
-
-    entries.sort(key=_entry_sort_key)
+    entries = _snapshot_entries(index)
     summary = _summarize(entries, source)
     summary["updated_at"] = index.get("updated_at")
     summary["registry_revision"] = index.get("registry_revision")
@@ -328,36 +382,59 @@ def _became_yanked(old: dict, new: dict) -> bool:
     return old["state"] != YANKED and new["state"] == YANKED
 
 
+def _entry_maps(base: list[dict], head: list[dict]) -> tuple[dict, dict]:
+    return (
+        {_entry_key(entry): entry for entry in base},
+        {_entry_key(entry): entry for entry in head},
+    )
+
+
+def _entry_transitions(common: list, base_by_key: dict, head_by_key: dict) -> dict:
+    return {
+        "changed": _select_changed(common, base_by_key, head_by_key, _state_changed),
+        "newly_covered": _select_changed(
+            common, base_by_key, head_by_key, _became_covered
+        ),
+        "newly_missing": _select_changed(
+            common, base_by_key, head_by_key, _became_missing
+        ),
+        "newly_yanked": _select_changed(
+            common, base_by_key, head_by_key, _became_yanked
+        ),
+        "coverage_regressions": _select_changed(
+            common, base_by_key, head_by_key, _lost_coverage
+        ),
+    }
+
+
+def _removed_covered_entries(removed: list[dict]) -> list[dict]:
+    return [entry for entry in removed if entry["state"] == COVERED]
+
+
+def _version_keys(entries: list[dict]) -> set[tuple[str, str]]:
+    return {(entry["package"], entry["version"]) for entry in entries}
+
+
 def _diff_entries(base: list[dict], head: list[dict]) -> dict:
-    base_by_key = {_entry_key(entry): entry for entry in base}
-    head_by_key = {_entry_key(entry): entry for entry in head}
+    base_by_key, head_by_key = _entry_maps(base, head)
     base_keys = set(base_by_key)
     head_keys = set(head_by_key)
     common = sorted(base_keys & head_keys)
     added = [head_by_key[key] for key in sorted(head_keys - base_keys)]
     removed = [base_by_key[key] for key in sorted(base_keys - head_keys)]
-    changed = _select_changed(common, base_by_key, head_by_key, _state_changed)
-    newly_covered = _select_changed(common, base_by_key, head_by_key, _became_covered)
-    newly_missing = _select_changed(common, base_by_key, head_by_key, _became_missing)
-    newly_yanked = _select_changed(common, base_by_key, head_by_key, _became_yanked)
-    removed_covered = [entry for entry in removed if entry["state"] == COVERED]
-    coverage_regressions = (
-        _select_changed(common, base_by_key, head_by_key, _lost_coverage)
-        + removed_covered
-    )
-    base_versions = {(entry["package"], entry["version"]) for entry in base}
-    head_versions = {(entry["package"], entry["version"]) for entry in head}
+    transitions = _entry_transitions(common, base_by_key, head_by_key)
+    regressions = transitions["coverage_regressions"] + _removed_covered_entries(removed)
+    base_versions = _version_keys(base)
+    head_versions = _version_keys(head)
     return {
-        "changed": bool(added or removed or changed),
+        "changed": bool(added or removed or transitions["changed"]),
         "added_targets": _briefs(added),
         "removed_targets": _briefs(removed),
-        "newly_covered": _briefs(newly_covered),
-        "newly_missing": _briefs(newly_missing),
-        "newly_yanked": _briefs(newly_yanked),
-        "coverage_regressions": _briefs(
-            sorted(coverage_regressions, key=_entry_sort_key)
-        ),
-        "has_coverage_regression": bool(coverage_regressions),
+        "newly_covered": _briefs(transitions["newly_covered"]),
+        "newly_missing": _briefs(transitions["newly_missing"]),
+        "newly_yanked": _briefs(transitions["newly_yanked"]),
+        "coverage_regressions": _briefs(sorted(regressions, key=_entry_sort_key)),
+        "has_coverage_regression": bool(regressions),
         "versions_added": sorted(head_versions - base_versions),
         "versions_removed": sorted(base_versions - head_versions),
     }
@@ -455,20 +532,14 @@ def _table(entries: list[dict], *, include_reason: bool = False) -> list[str]:
     return lines
 
 
-def render_markdown(report: dict) -> str:
-    head = report["head"]
+def _render_coverage(head: dict) -> list[str]:
     totals = head["totals"]
     lines = [
-        "# Platform-proof coverage audit",
-        "",
-        f"**Head:** `{head['source']}`"
-        f" updated `{head.get('updated_at') or 'unknown'}`"
-        f" (registry revision `{head.get('registry_revision') or 'unknown'}`).",
-        "",
         "A target is covered only when a proof record for that platform has a "
         "passing result, at least one non-empty lifecycle command, and a Nu "
         "version that satisfies the version's claimed `nu_version` range. "
-        "Yanked and unmapped targets are kept out of the coverage percentage.",
+        "Single-URL artifacts are counted once as platform-independent. Yanked "
+        "and unmapped targets are kept out of the coverage percentage.",
         "",
         "## Current coverage",
         "",
@@ -491,69 +562,107 @@ def render_markdown(report: dict) -> str:
         )
     lines.append("")
     if totals["unmapped_targets"]:
-        lines.append(
-            "Unmapped targets use artifact triples outside the supported proof "
-            "target map; they are reported separately and are not counted as "
-            "covered or missing."
+        lines.extend(
+            [
+                "Unmapped targets use artifact triples outside the supported proof "
+                "target map; they are reported separately and are not counted as "
+                "covered or missing.",
+                "",
+            ]
         )
-        lines.append("")
+    return lines
 
+
+def _render_drift_summary(drift: dict) -> list[str]:
+    if drift.get("base_missing"):
+        return [
+            "No base index exists at the comparison revision; all current "
+            "targets are reported as new."
+        ]
+    delta = drift["coverage_delta"]
+    return [
+        f"Coverage delta: covered **{_delta(delta['covered_targets'])}**, "
+        f"missing **{_delta(delta['missing_targets'])}**, "
+        f"yanked **{_delta(delta['yanked_targets'])}**, "
+        f"unmapped **{_delta(delta['unmapped_targets'])}**.",
+    ]
+
+
+def _render_change_section(
+    title: str, entries: list[dict], include_reason: bool
+) -> list[str]:
+    if not entries:
+        return []
+    return [
+        f"### {title} ({len(entries)})",
+        "",
+        *_table(entries, include_reason=include_reason),
+        "",
+    ]
+
+
+def _render_change_sections(drift: dict) -> list[str]:
+    sections = (
+        ("Newly covered", drift["newly_covered"], False),
+        ("Newly missing", drift["newly_missing"], True),
+        ("Newly yanked", drift["newly_yanked"], True),
+        ("Added targets", drift["added_targets"], False),
+        ("Removed targets", drift["removed_targets"], False),
+    )
+    return [
+        line
+        for title, entries, include_reason in sections
+        for line in _render_change_section(title, entries, include_reason)
+    ]
+
+
+def _render_drift(report: dict) -> list[str]:
     base = report["base"]
     drift = report["drift"]
-    lines.extend(["## Drift", ""])
+    lines = ["## Drift", ""]
     if base is None:
         lines.append(
             "No base index was supplied, so this run records the current "
             "snapshot only. Pass `--base-index` to compare revisions or "
             "`--base-missing` to report every current target as new."
         )
-    elif not drift["changed"] and not drift.get("base_missing"):
+        return lines
+    if not drift["changed"] and not drift.get("base_missing"):
         lines.append("No platform-proof coverage drift detected.")
-    else:
-        if drift.get("base_missing"):
-            lines.append(
-                "No base index exists at the comparison revision; all current "
-                "targets are reported as new."
-            )
-        else:
-            delta = drift["coverage_delta"]
-            lines.append(
-                f"Coverage delta: covered **{_delta(delta['covered_targets'])}**, "
-                f"missing **{_delta(delta['missing_targets'])}**, "
-                f"yanked **{_delta(delta['yanked_targets'])}**, "
-                f"unmapped **{_delta(delta['unmapped_targets'])}**."
-            )
-        lines.append("")
-        sections = (
-            ("Newly covered", drift["newly_covered"], False),
-            ("Newly missing", drift["newly_missing"], True),
-            ("Newly yanked", drift["newly_yanked"], True),
-            ("Added targets", drift["added_targets"], False),
-            ("Removed targets", drift["removed_targets"], False),
-        )
-        for title, entries, include_reason in sections:
-            if not entries:
-                continue
-            lines.extend([f"### {title} ({len(entries)})", ""])
-            lines.extend(_table(entries, include_reason=include_reason))
-            lines.append("")
-        lines.append(
-            "`newly missing` means a covered target became missing; a covered "
-            "target that became yanked appears under `Newly yanked`, and a "
-            "removed target appears under `Removed targets`. The JSON artifact "
-            "has the complete per-target state and reasons."
-        )
+        return lines
+    lines.extend(_render_drift_summary(drift))
     lines.extend(
         [
             "",
-            "## Scope",
-            "",
-            "This audit reports only platform-proof coverage. It does not sign, "
-            "publish, or mutate the registry, and it does not replace the "
-            "production signing gate.",
-            "",
+            *_render_change_sections(drift),
+            "`newly missing` means a covered target became missing; a covered "
+            "target that became yanked appears under `Newly yanked`, and a "
+            "removed target appears under `Removed targets`. The JSON artifact "
+            "has the complete per-target state and reasons.",
         ]
     )
+    return lines
+
+
+def render_markdown(report: dict) -> str:
+    head = report["head"]
+    lines = [
+        "# Platform-proof coverage audit",
+        "",
+        f"**Head:** `{head['source']}`"
+        f" updated `{head.get('updated_at') or 'unknown'}`"
+        f" (registry revision `{head.get('registry_revision') or 'unknown'}`).",
+        "",
+        *_render_coverage(head),
+        *_render_drift(report),
+        "",
+        "## Scope",
+        "",
+        "This audit reports only platform-proof coverage. It does not sign, "
+        "publish, or mutate the registry, and it does not replace the "
+        "production signing gate.",
+        "",
+    ]
     return "\n".join(lines)
 
 
@@ -574,7 +683,7 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def main(argv: list[str] | None = None) -> int:
+def _argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--index", type=Path, default=Path("registry/index.json"))
     parser.add_argument(
@@ -602,9 +711,38 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Exit 1 when a covered target becomes missing, yanked, or removed",
     )
+    return parser
+
+
+def _parse_args(argv: list[str] | None) -> argparse.Namespace:
+    parser = _argument_parser()
     args = parser.parse_args(argv)
     if args.base_missing and args.base_index:
         parser.error("--base-missing cannot be combined with --base-index")
+    return args
+
+
+def _write_reports(args: argparse.Namespace, report: dict, markdown: str) -> None:
+    payload = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+    if args.report_json:
+        _write(args.report_json, payload)
+    if args.report_md:
+        _write(args.report_md, markdown)
+    if args.summary:
+        with args.summary.open("a", encoding="utf-8", newline="\n") as summary:
+            summary.write(markdown)
+            summary.write("\n")
+
+
+def _should_fail_on_regression(args: argparse.Namespace, report: dict) -> bool:
+    if not args.fail_on_regression:
+        return False
+    drift = report["drift"]
+    return bool(drift and drift["has_coverage_regression"])
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parse_args(argv)
 
     try:
         head_index = _load_json(args.index)
@@ -615,22 +753,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    payload = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
-    if args.report_json:
-        _write(args.report_json, payload)
-    if args.report_md:
-        _write(args.report_md, markdown)
-    if args.summary:
-        with args.summary.open("a", encoding="utf-8", newline="\n") as summary:
-            summary.write(markdown)
-            summary.write("\n")
+    _write_reports(args, report, markdown)
     print(markdown)
 
-    if (
-        args.fail_on_regression
-        and report["drift"]
-        and report["drift"]["has_coverage_regression"]
-    ):
+    if _should_fail_on_regression(args, report):
         print(
             "error: platform-proof coverage regressions detected: "
             f"{len(report['drift']['coverage_regressions'])} target(s)",

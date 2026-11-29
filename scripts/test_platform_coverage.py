@@ -29,12 +29,12 @@ WINDOWS_TRIPLE = "x86_64-pc-windows-msvc"
 
 def proof(
     *,
-    os_name: str = "linux",
-    arch: str = "x86_64",
+    target: str = "linux/x86_64",
     nu_version: str = "0.114.1",
     result: str = "passed",
     commands: list[str] | None = None,
 ) -> dict:
+    os_name, _, arch = target.partition("/")
     value = {
         "os": os_name,
         "arch": arch,
@@ -51,14 +51,17 @@ def version(
     *,
     targets: tuple[str, ...] = (LINUX_TRIPLE,),
     proofs: list[dict] | None = None,
-    yanked: bool = False,
-    constraint: str = ">=0.114.0 <0.115.0",
-    value: str = "1.0.0",
+    settings: dict | None = None,
+    artifact: dict | None = None,
 ) -> dict:
-    result = {
-        "version": value,
-        "nu_version": constraint,
-        "artifact": {
+    options = {
+        "constraint": ">=0.114.0 <0.115.0",
+        "value": "1.0.0",
+        "yanked": False,
+    }
+    options.update(settings or {})
+    if artifact is None:
+        artifact = {
             "kind": "binary",
             "targets": {
                 triple: {
@@ -68,11 +71,15 @@ def version(
                 }
                 for triple in targets
             },
-        },
+        }
+    result = {
+        "version": options["value"],
+        "nu_version": options["constraint"],
+        "artifact": artifact,
     }
     if proofs is not None:
         result["proofs"] = proofs
-    if yanked:
+    if options["yanked"]:
         result["yanked"] = {
             "reason_code": "nu-plugin-protocol-mismatch",
             "evidence_url": "https://example.invalid/evidence.md",
@@ -140,6 +147,48 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(snapshot["items"][0]["state"], "missing")
         self.assertEqual(snapshot["items"][0]["reason"], "unusable_commands")
 
+    def test_passed_proof_with_blank_command_is_missing(self):
+        snapshot = AUDIT.build_snapshot(
+            index(package(version(proofs=[proof(commands=[""])]))),
+            "fixture",
+        )
+        self.assertEqual(snapshot["items"][0]["state"], "missing")
+        self.assertEqual(snapshot["items"][0]["reason"], "unusable_commands")
+
+    def test_other_platform_proof_does_not_cover_target(self):
+        snapshot = AUDIT.build_snapshot(
+            index(
+                package(
+                    version(
+                        targets=(LINUX_TRIPLE, WINDOWS_TRIPLE),
+                        proofs=[proof(target="windows/x86_64", commands=["install"])],
+                    )
+                )
+            ),
+            "fixture",
+        )
+        entries = {entry["target"]: entry for entry in snapshot["items"]}
+        self.assertEqual(entries["windows/x86_64"]["state"], "covered")
+        self.assertEqual(entries["linux/x86_64"]["reason"], "no_proof")
+
+    def test_retry_with_passing_proof_is_covered(self):
+        snapshot = AUDIT.build_snapshot(
+            index(
+                package(
+                    version(
+                        proofs=[
+                            proof(result="failed", commands=["install"]),
+                            proof(commands=["install"]),
+                        ],
+                    )
+                )
+            ),
+            "fixture",
+        )
+        self.assertEqual(snapshot["items"][0]["state"], "covered")
+        self.assertEqual(snapshot["totals"]["covered_targets"], 1)
+        self.assertEqual(snapshot["totals"]["missing_targets"], 0)
+
     def test_proof_outside_claimed_nu_range_is_missing(self):
         snapshot = AUDIT.build_snapshot(
             index(
@@ -159,16 +208,17 @@ class SnapshotTests(unittest.TestCase):
             index(
                 package(
                     version(
+                        settings={"constraint": ">=0.9.0 <0.11.0"},
                         proofs=[
-                            proof(nu_version="0.114.1", commands=["install"]),
-                            proof(nu_version="0.114.2", commands=["install"]),
+                            proof(nu_version="0.9.0", commands=["install"]),
+                            proof(nu_version="0.10.0", commands=["install"]),
                         ]
                     )
                 )
             ),
             "fixture",
         )
-        self.assertEqual(snapshot["items"][0]["proof_nu_version"], "0.114.2")
+        self.assertEqual(snapshot["items"][0]["proof_nu_version"], "0.10.0")
 
     def test_yanked_is_separate_from_missing(self):
         snapshot = AUDIT.build_snapshot(
@@ -176,7 +226,7 @@ class SnapshotTests(unittest.TestCase):
                 package(
                     version(
                         proofs=[proof(commands=["install"])],
-                        yanked=True,
+                        settings={"yanked": True},
                     )
                 )
             ),
@@ -196,6 +246,28 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(snapshot["totals"]["unmapped_targets"], 1)
         self.assertEqual(snapshot["totals"]["covered_targets"], 0)
         self.assertEqual(snapshot["totals"]["missing_targets"], 0)
+
+    def test_archive_target_maps_are_ignored_in_favor_of_one_independent_entry(self):
+        archive = {
+            "kind": "archive",
+            "url": "https://example.invalid/pkg.zip",
+            "targets": {WINDOWS_TRIPLE: {"url": "unused"}},
+        }
+        snapshot = AUDIT.build_snapshot(
+            index(
+                package(
+                    version(
+                        artifact=archive,
+                        proofs=[proof(target="windows/x86_64", commands=["install"])],
+                    )
+                )
+            ),
+            "fixture",
+        )
+        self.assertEqual(len(snapshot["items"]), 1)
+        self.assertEqual(snapshot["items"][0]["target"], "platform-independent")
+        self.assertEqual(snapshot["items"][0]["state"], "covered")
+        self.assertEqual(snapshot["totals"]["published_targets"], 1)
 
 
 class DriftTests(unittest.TestCase):
@@ -217,9 +289,35 @@ class DriftTests(unittest.TestCase):
         self.assertEqual(len(report["drift"]["newly_missing"]), 1)
         self.assertEqual(report["drift"]["coverage_delta"]["covered_targets"], -1)
 
+    def test_archive_proof_removal_is_reported_as_regression(self):
+        archive = {"kind": "archive", "url": "https://example.invalid/pkg.zip"}
+        base = index(
+            package(
+                version(
+                    artifact=archive,
+                    proofs=[proof(target="windows/x86_64", commands=["install"])],
+                )
+            )
+        )
+        head = index(package(version(artifact=archive, proofs=[])))
+        report = AUDIT.build_report(head, base)
+        self.assertTrue(report["drift"]["changed"])
+        self.assertTrue(report["drift"]["has_coverage_regression"])
+        self.assertEqual(
+            report["drift"]["newly_missing"][0]["target"],
+            "platform-independent",
+        )
+
     def test_covered_to_yanked_is_regression_but_not_missing(self):
         base = index(package(version(proofs=[proof(commands=["install"])])))
-        head = index(package(version(proofs=[proof(commands=["install"])], yanked=True)))
+        head = index(
+            package(
+                version(
+                    proofs=[proof(commands=["install"])],
+                    settings={"yanked": True},
+                )
+            )
+        )
         report = AUDIT.build_report(head, base)
         self.assertTrue(report["drift"]["has_coverage_regression"])
         self.assertEqual(report["drift"]["newly_missing"], [])

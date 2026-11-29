@@ -2,7 +2,7 @@
 
 **Status:** proposal only. This document does not change runtime behavior, schemas, or the trust model.
 
-**Date:** 2026-11-12
+**Date:** 2026-11-29
 
 **Scope:** the three repositories currently checked out in this workspace:
 
@@ -41,24 +41,24 @@ These are the places where the current code contradicts the original proposal.
    The registry has a whole-index schema, `numan-registry/schemas/index-v1.json`, and the client
    has `Package`, `VersionEntry`, and `RegistryIndex` in `numan/src/core/package.rs:92`,
    `:123`, and `:918`. Canonical JSON is implemented in
-   `numan-registry/scripts/ci-sign.py:196`, `numan-registry/scripts/validate.py:28`,
+   `numan-registry/scripts/ci-sign.py:218`, `numan-registry/scripts/validate.py:28`,
    `numan-registry/scripts/materialize_candidate.py:34`, and
    `numan/src/core/official_registry.rs:170`. It is reusable, but it is duplicated and it is
    applied to the whole index, not to a stable package object. The descriptor work is therefore
    real schema work, not just exposing an existing object.
 
 2. **Lifecycle proofs are already first-class signed data, not docs-only evidence.**
-   `proofs` is in the schema at `numan-registry/schemas/index-v1.json:129`, the client models it
+   `proofs` is in the schema at `numan-registry/schemas/index-v1.json:108-142`, the client models it
    with `LifecycleProof` and `ProofResult` in `numan/src/core/package.rs`, the production signer
    rejects activatable versions without matching passing proofs in
-   `numan-registry/scripts/ci-sign.py:119-181` and `:243-263`, and `numan info` and `numan try`
+   `numan-registry/scripts/ci-sign.py:141-177` and `:265-282`, and `numan info` and `numan try`
    already render it (`numan/src/cmd/info.rs:154` and `:224`;
    `numan/src/cmd/try_cmd.rs:403`). The evidence docs are supplementary; they are not the only
    evidence. The remaining issue is duplication between `verified_with` and `proofs`, not the
    absence of a proof system.
 
 3. **The closed activation-kind set already exists.**
-   `numan-registry/schemas/index-v1.json:221-230` enumerates the activation kinds, and
+   `numan-registry/schemas/index-v1.json:202-209` enumerates the activation kinds, and
    `ActivationKind` in `numan/src/core/package.rs:606` rejects unknown values at
    deserialization. The actual gap is that `activation` is optional and only describes the five
    command-backed kinds. Plugins and install-only packages have no explicit primary kind; the
@@ -250,11 +250,11 @@ The remaining problem is a smaller one: evidence is represented twice, as aggreg
 ### What the code shows
 
 - `proofs` is optional in the signed schema
-  (`numan-registry/schemas/index-v1.json:129-161`) and modeled as `LifecycleProof` with
+  (`numan-registry/schemas/index-v1.json:108-142`) and modeled as `LifecycleProof` with
   `ProofOs`, `ProofArch`, `ProofResult`, optional commands, timestamp, and optional evidence URL
   in `numan/src/core/package.rs`.
 - Production signing calls `lifecycle_proof_errors` before signing and refuses on any error
-  (`numan-registry/scripts/ci-sign.py:243-263`). The gate covers plugin packages and versions
+  (`numan-registry/scripts/ci-sign.py:265-282`). The gate covers plugin packages and versions
   with an `activation` object, requires a passing proof whose `nu_version` satisfies the claimed
   range, and exempts yanked versions (`:119-181`).
 - `numan info` formats per-platform proof lines, coverage counts, and host warnings
@@ -264,12 +264,12 @@ The remaining problem is a smaller one: evidence is represented twice, as aggreg
 - The Rust tests cover byte-identical proof round-trips, tampering, malformed records, and
   unknown fields (`numan/tests/lifecycle_proofs.rs:99-206`). The Python signer tests cover
   rejection and successful signing (`numan-registry/scripts/test_ci_sign.py:184-535`).
-- Current local index census (`numan-registry/registry/index.json`, checked 2026-11-12):
-  94 versions total, 89 activatable versions, all 89 carry proof records, 5 proof-less versions
-  are install-only, and 3 failed-proof versions are yanked. Running
-  `lifecycle_proof_errors` over the index returns **86 checked activatable versions, 0 errors**.
-  The 86 are the non-yanked activatable versions; the three failed records are withdrawn and
-  excluded by the gate.
+- Current local index census (`numan-registry/registry/index.json`, checked 2026-11-29):
+  93 versions total and 88 activatable versions; 5 proof-less versions are install-only, and
+  three failed-proof versions are provisional. Running `lifecycle_proof_errors` on the raw index
+  checks 88 activatable versions and returns 3 errors. `materialize_candidate.py` drops the
+  provisional versions before production signing; the resulting 90-version candidate has 85
+  activatable versions and passes with 0 proof errors.
 
 ### Corrections to the proposal
 
@@ -282,13 +282,18 @@ The remaining problem is a smaller one: evidence is represented twice, as aggreg
 
 ### Remaining incremental work
 
-1. **Make `verified_with` a projection for activatable versions.** In descriptor v1, derive
-   `verified_with` from the unique passed `proof.nu_version` values. The current data happens to
-   match (`0` mismatches across the 86 live activatable versions), but that is convention, not
-   enforcement: `numan-plugins/scripts/gen_spec.py` writes `verified_with` independently and
-   `numan-registry/scripts/add-package.py` copies it independently of `proofs`.
-2. **Add a consistency check.** Reject an activatable version whose stored `verified_with` does
-   not equal the derived set. Run it in validation and signing, not only in a one-off script.
+1. **Make `verified_with` a projection for production activatable versions.** Derive it from the
+   unique usable passed-proof `nu_version` values that satisfy the version's claimed range.
+   Ignore out-of-range passed proofs in the projection or reject them explicitly before writing
+   it. Apply this to the materialized production candidate after provisional versions are
+   removed, and preserve the signer's existing exemption for yanked terminal versions. The
+   current candidate happens to match (0 mismatches across 85 activatable versions), but that is
+   convention, not enforcement: `numan-plugins/scripts/gen_spec.py` writes `verified_with`
+   independently and `numan-registry/scripts/add-package.py` copies it independently of
+   `proofs`.
+2. **Add a consistency check.** Reject a non-yanked activatable candidate version whose stored
+   `verified_with` does not equal the derived set. Run it during production validation and
+   signing after candidate materialization, not only in a one-off script.
 3. **Dual-write one release.** Emit both fields and compare them in CI. Keep the stored field
    readable for old clients. No lockfile or index-shape change is required for this step.
 
@@ -328,7 +333,7 @@ between `type` and `activation.kind` is not enforced by the schema.
 ### What the code shows
 
 - The schema's `activation.kind` enum is closed
-  (`numan-registry/schemas/index-v1.json:221-230`), and Rust's `ActivationKind` rejects unknown
+  (`numan-registry/schemas/index-v1.json:202-209`), and Rust's `ActivationKind` rejects unknown
   values (`numan/src/core/package.rs:606`). `RegistryActivationSpec` contains the per-kind
   fields (`:637`).
 - `VersionEntry.activation` is `Option`, and its comment says `None` means plugins and
@@ -608,15 +613,17 @@ two migrations in the same release.
 
 ## Verification of the claims in this document
 
-- All cited paths were checked in the three local repositories on 2026-11-12.
+- Registry citations and the index census were checked against the PR #154 checkout on
+  2026-11-29. Cross-repository citations retain the document's earlier verification.
 - The current-index census and proof-gate result were produced by loading
   `numan-registry/registry/index.json` and calling `lifecycle_proof_errors` from
-  `numan-registry/scripts/ci-sign.py`: 94 versions, 89 activatable, 86 live activatable checked,
-  0 proof errors, 5 install-only versions without proofs, 3 failed-proof yanked versions.
-- `verified_with` and passed proof `nu_version` sets match for all 86 live activatable versions
-  in the current index. The recommendation is to make that invariant enforced rather than
-  conventional.
+  `numan-registry/scripts/ci-sign.py`: 93 source versions, 88 activatable, 3 errors for
+  provisional versions; after `materialize_candidate.py` drops those 3, the 90-version candidate
+  has 85 activatable versions and 0 proof errors. Five proof-less versions are install-only.
+- For the 85 activatable versions in the materialized candidate, the stored `verified_with` sets
+  match the unique usable passed-proof Nu versions that satisfy each claimed range. The
+  recommendation is to make that invariant enforced rather than conventional.
 - No runtime code, schema, or workflow was changed to produce this document.
-- Final-tree checks completed on 2026-11-12: the Python discovery suite ran 911 tests and passed
-  with 1 skipped; the Node catalog suite passed 11 of 11 tests; the workflow checker validated
-  10 tracked workflow files and 12 when untracked files were included, both passing.
+- Final-tree checks completed on 2026-11-29: Python discovery ran 955 tests, passed with 1
+  skipped; `scripts/check_workflows.py --include-untracked` validated 13 workflow files; and
+  `scripts/validate.py --skip-signature --skip-artifacts` passed.

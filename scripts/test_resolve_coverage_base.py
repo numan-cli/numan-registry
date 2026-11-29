@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -11,13 +12,22 @@ import sys
 import tempfile
 import threading
 import unittest
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parent
 ZERO_SHA = "0" * 40
 INDEX_PATH = "registry/index.json"
+RESOLVER_SPEC = importlib.util.spec_from_file_location(
+    "resolve_coverage_base", SCRIPTS / "resolve_coverage_base.py"
+)
+assert RESOLVER_SPEC is not None and RESOLVER_SPEC.loader is not None
+RESOLVER = importlib.util.module_from_spec(RESOLVER_SPEC)
+sys.modules[RESOLVER_SPEC.name] = RESOLVER
+RESOLVER_SPEC.loader.exec_module(RESOLVER)
 COPIED_SCRIPTS = (
     "audit_platform_coverage.py",
     "resolve_coverage_base.py",
@@ -130,14 +140,21 @@ def parse_outputs(path: Path) -> dict[str, str]:
     return values
 
 
-def runner_env(repo: Path, *, event: str, base_sha: str = "", before: str = "") -> dict:
+def runner_env(
+    repo: Path,
+    *,
+    event: str,
+    base_sha: str = "",
+    before: str = "",
+    input_ref: str = "",
+) -> dict:
     env = os.environ.copy()
     env.update(
         {
             "GITHUB_EVENT_NAME": event,
             "PR_BASE_SHA": base_sha,
             "PUSH_BEFORE": before,
-            "INPUT_BASE_REF": "",
+            "INPUT_BASE_REF": input_ref,
             "RUNNER_TEMP": str(repo / ".runner-temp"),
             "GITHUB_OUTPUT": str(repo / ".github-output"),
             "GITHUB_STEP_SUMMARY": str(repo / ".step-summary.md"),
@@ -147,6 +164,36 @@ def runner_env(repo: Path, *, event: str, base_sha: str = "", before: str = "") 
     )
     env.pop("GITHUB_TOKEN", None)
     return env
+
+
+@contextmanager
+def api_server(status: int, body: bytes, expected_path: str, authorization: str):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            matches = (
+                self.path == expected_path
+                and self.headers.get("Authorization") == authorization
+            )
+            response_status = status if matches else 400
+            self.send_response(response_status)
+            if response_status == 200:
+                self.send_header("Content-Type", "application/vnd.github.raw")
+            self.end_headers()
+            if response_status == 200:
+                self.wfile.write(body)
+
+        def log_message(self, format, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
 
 
 def resolve(repo: Path, env: dict) -> subprocess.CompletedProcess:
@@ -242,6 +289,37 @@ class ResolveCoverageBaseTests(unittest.TestCase):
             self.assertEqual(push_outputs["base_missing"], "false")
             self.assertTrue(Path(push_outputs["base_index"]).is_file())
 
+    def test_manual_dispatch_materializes_the_supplied_base_ref(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            origin = root / "origin"
+            init_repo(origin)
+            write_index(origin, with_proof=False)
+            base_sha = commit(origin, "dispatch base")
+            write_index(origin, with_proof=True)
+            commit(origin, "dispatch head")
+
+            clone = root / "clone"
+            shallow_clone(origin, clone)
+            env = runner_env(
+                clone,
+                event="workflow_dispatch",
+                input_ref=base_sha,
+            )
+            result = resolve(clone, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            outputs = parse_outputs(clone / ".github-output")
+            self.assertEqual(outputs["base_missing"], "false")
+            base_index = Path(outputs["base_index"])
+            self.assertFalse(
+                json.loads(base_index.read_text(encoding="utf-8"))["packages"][0]
+                ["versions"][0].get("proofs")
+            )
+            self.assertIn(
+                f"`{base_sha}`",
+                (clone / ".step-summary.md").read_text(encoding="utf-8"),
+            )
+
     def test_shallow_first_commit_reports_all_targets_new(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -277,25 +355,13 @@ class ResolveCoverageBaseTests(unittest.TestCase):
 
     def test_api_fallback_materializes_base_when_git_fetch_fails(self):
         body = json.dumps(index_with_proof(with_proof=False)).encode("utf-8")
-
-        class Handler(BaseHTTPRequestHandler):
-            def do_GET(self):
-                self.send_response(200)
-                self.send_header("Content-Type", "application/vnd.github.raw")
-                self.end_headers()
-                self.wfile.write(body)
-
-            def log_message(self, format, *args):
-                pass
-
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        try:
+        base_ref = "a" * 40
+        expected_path = f"/repos/example/repo/contents/{INDEX_PATH}?ref={base_ref}"
+        with api_server(200, body, expected_path, "Bearer test-token") as server:
             with tempfile.TemporaryDirectory() as tmp:
                 repo = Path(tmp) / "repo"
                 init_repo(repo)
-                env = runner_env(repo, event="pull_request", base_sha="a" * 40)
+                env = runner_env(repo, event="pull_request", base_sha=base_ref)
                 env.update(
                     {
                         "GITHUB_TOKEN": "test-token",
@@ -316,10 +382,72 @@ class ResolveCoverageBaseTests(unittest.TestCase):
                     "GitHub contents API",
                     (repo / ".step-summary.md").read_text(encoding="utf-8"),
                 )
-        finally:
-            server.shutdown()
-            server.server_close()
-            thread.join(timeout=5)
+
+    def test_api_404_is_missing_but_server_errors_are_failures(self):
+        base_ref = "b" * 40
+        expected_path = f"/repos/example/repo/contents/{INDEX_PATH}?ref={base_ref}"
+        for status, expected_code, expected_missing in ((404, 0, "true"), (500, 2, None)):
+            with self.subTest(status=status):
+                with api_server(status, b"", expected_path, "Bearer test-token") as server:
+                    with tempfile.TemporaryDirectory() as tmp:
+                        repo = Path(tmp) / "repo"
+                        init_repo(repo)
+                        env = runner_env(repo, event="pull_request", base_sha=base_ref)
+                        env.update(
+                            {
+                                "GITHUB_TOKEN": "test-token",
+                                "GITHUB_REPOSITORY": "example/repo",
+                                "GITHUB_API_URL": f"http://127.0.0.1:{server.server_port}",
+                            }
+                        )
+                        result = resolve(repo, env)
+                        self.assertEqual(result.returncode, expected_code, result.stderr)
+                        if expected_missing:
+                            outputs = parse_outputs(repo / ".github-output")
+                            self.assertEqual(outputs["base_missing"], expected_missing)
+                        else:
+                            self.assertIn("HTTP 500", result.stderr)
+                            self.assertFalse((repo / ".github-output").exists())
+
+    def test_api_timeout_is_a_resolution_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base_path = Path(tmp) / "base-index.json"
+            env = {
+                "GITHUB_TOKEN": "test-token",
+                "GITHUB_REPOSITORY": "example/repo",
+                "GITHUB_API_URL": "https://api.example.invalid",
+            }
+            with patch.object(
+                RESOLVER,
+                "_env",
+                side_effect=lambda name, default="": env.get(name, default),
+            ):
+                with patch.object(
+                    RESOLVER,
+                    "_resolve_commit",
+                    return_value=(None, "simulated git fetch failure"),
+                ):
+                    with patch.object(
+                        RESOLVER.request,
+                        "urlopen",
+                        side_effect=TimeoutError("simulated timeout"),
+                    ):
+                        with self.assertRaisesRegex(
+                            RESOLVER.ResolveError,
+                            "GitHub API request failed: simulated timeout",
+                        ):
+                            RESOLVER._materialize("main", INDEX_PATH, base_path)
+
+    def test_missing_github_output_is_reported_without_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            init_repo(repo)
+            env = runner_env(repo, event="workflow_dispatch")
+            env.pop("GITHUB_OUTPUT")
+            result = resolve(repo, env)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("error: GITHUB_OUTPUT is required", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
 
     def test_base_commit_without_index_reports_all_targets_new(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -69,6 +69,7 @@ jobs:
       - name: Audit platform-proof coverage
         env:
           BASE_INDEX: ${{ steps.base.outputs.base_index }}
+          BASE_MISSING: ${{ steps.base.outputs.base_missing }}
         run: |
           set -euo pipefail
           args=(
@@ -76,11 +77,15 @@ jobs:
             --report-json "${RUNNER_TEMP}/platform-coverage.json"
             --report-md "${RUNNER_TEMP}/platform-coverage.md"
           )
-          if [[ -n "${BASE_INDEX}" && -s "${BASE_INDEX}" ]]; then
+          expected_base_index="${RUNNER_TEMP}/base-index.json"
+          if [[ "${BASE_MISSING}" == "true" && -z "${BASE_INDEX}" ]]; then
+            # A confirmed missing base is represented by an empty output path.
+            args+=(--base-missing)
+          elif [[ "${BASE_MISSING}" == "false" && "${BASE_INDEX}" == "${expected_base_index}" && -s "${BASE_INDEX}" ]]; then
             args+=(--base-index "${BASE_INDEX}")
           else
-            # No base index means first-commit/all-new, never a current-only report.
-            args+=(--base-missing)
+            echo "error: base resolver returned an invalid base-index path or state" >&2
+            exit 2
           fi
           if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
             args+=(--summary "${GITHUB_STEP_SUMMARY}")
