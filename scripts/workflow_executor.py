@@ -306,6 +306,19 @@ class EmittedStepContext:
     job_context: dict
 
 
+@dataclass(frozen=True)
+class JobStepContext:
+    reusable: dict
+    reusable_root: Path
+    reusable_path: Path
+    reusable_text: str
+    workflow_root: Path
+    job_label: str
+    inputs: dict[str, str]
+    plan_outputs: dict
+    matrix_entry: dict
+
+
 def _resolve_emitted_step(item: dict, context: EmittedStepContext):
     step = item["step"]
     step_ctx = dict(context.job_context)
@@ -366,36 +379,28 @@ def _append_emitted_step(
 def _append_job_steps(
     script_lines: list[str],
     manifest: list[dict],
-    reusable: dict,
-    reusable_root,
-    reusable_path: Path,
-    reusable_text: str,
-    workflow_root: Path,
-    job_label: str,
-    inputs: dict[str, str],
-    plan_outputs: dict,
-    matrix_entry: dict,
+    context: JobStepContext,
 ) -> None:
-    job = reusable["jobs"][job_label]
+    job = context.reusable["jobs"][context.job_label]
     job_ctx = {
-        "inputs": inputs,
-        "needs": {"plan": {"outputs": plan_outputs}},
-        "matrix": matrix_entry,
+        "inputs": context.inputs,
+        "needs": {"plan": {"outputs": context.plan_outputs}},
+        "matrix": context.matrix_entry,
         "env": {},
         "runner": {"os": "Linux"},
     }
-    job_ctx["env"] = resolve_map(reusable.get("env", {}), job_ctx)
+    job_ctx["env"] = resolve_map(context.reusable.get("env", {}), job_ctx)
     job_env = {**job_ctx["env"], **resolve_map(job.get("env", {}), job_ctx)}
     script_lines.extend(
         [
             "",
-            f"# job: {job_label}",
+            f"# job: {context.job_label}",
             "JOB_FAILED=0",
-            f"export GITHUB_OUTPUT=/tmp/github-output-{job_label}",
+            f"export GITHUB_OUTPUT=/tmp/github-output-{context.job_label}",
             ': > "$GITHUB_OUTPUT"',
-            f"export GITHUB_ENV=/tmp/github-env-{job_label}",
+            f"export GITHUB_ENV=/tmp/github-env-{context.job_label}",
             ': > "$GITHUB_ENV"',
-            f"export GITHUB_STEP_SUMMARY=/tmp/github-summary-{job_label}",
+            f"export GITHUB_STEP_SUMMARY=/tmp/github-summary-{context.job_label}",
             ': > "$GITHUB_STEP_SUMMARY"',
         ]
     )
@@ -403,13 +408,18 @@ def _append_job_steps(
         f"export {key}={json.dumps(str(value))}" for key, value in job_env.items()
     )
     resolution_context = EmittedStepContext(
-        workflow_root=workflow_root,
-        reusable_path=reusable_path,
-        job_label=job_label,
+        workflow_root=context.workflow_root,
+        reusable_path=context.reusable_path,
+        job_label=context.job_label,
         job_env=job_env,
         job_context=job_ctx,
     )
-    for item in workflow_steps(reusable, reusable_root, job_label, reusable_text):
+    for item in workflow_steps(
+        context.reusable,
+        context.reusable_root,
+        context.job_label,
+        context.reusable_text,
+    ):
         emitted = _resolve_emitted_step(item, resolution_context)
         if emitted is not None:
             _append_emitted_step(script_lines, manifest, emitted)
@@ -461,15 +471,17 @@ def emit_job(workflow_root: Path, repo_root: Path, job_name: str):
         _append_job_steps(
             script_lines,
             manifest,
-            reusable,
-            reusable_root,
-            reusable_path,
-            reusable_text,
-            workflow_root,
-            job_label,
-            inputs,
-            plan_outputs,
-            matrix[0],
+            JobStepContext(
+                reusable=reusable,
+                reusable_root=reusable_root,
+                reusable_path=reusable_path,
+                reusable_text=reusable_text,
+                workflow_root=workflow_root,
+                job_label=job_label,
+                inputs=inputs,
+                plan_outputs=plan_outputs,
+                matrix_entry=matrix[0],
+            ),
         )
     script_lines.extend(
         [
