@@ -135,6 +135,7 @@ class WorkflowSafetyTests(unittest.TestCase):
         self.assertIn("fetch-depth: 1", text)
         self.assertNotIn("contents: write", text)
         self.assertNotIn("secrets.", text)
+        self.assertNotIn("--fail-on-regression", text)
 
     def test_production_signing_enforces_proofs_without_exemption(self):
         text = (WORKFLOWS / "production.yml").read_text(encoding="utf-8")

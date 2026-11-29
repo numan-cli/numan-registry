@@ -201,10 +201,31 @@ class PlatformCoverageAuditWorkflowTests(unittest.TestCase):
         doc = check_workflows.load_workflow(self.path.read_text(encoding="utf-8"))
         checkout = doc["jobs"]["audit"]["steps"][0]
         self.assertEqual(checkout["with"]["fetch-depth"], 1)
+        resolve_step = doc["jobs"]["audit"]["steps"][2]
         self.assertEqual(
-            doc["jobs"]["audit"]["steps"][2]["run"],
+            resolve_step["run"],
             "python scripts/resolve_coverage_base.py",
         )
+        self.assertEqual(
+            resolve_step["env"],
+            {
+                "PR_BASE_SHA": "${{ github.event.pull_request.base.sha }}",
+                "PUSH_BEFORE": "${{ github.event.before }}",
+                "INPUT_BASE_REF": "${{ github.event.inputs.base_ref }}",
+                "INDEX_PATH": "registry/index.json",
+                "GITHUB_TOKEN": "${{ github.token }}",
+                "GITHUB_REPOSITORY": "${{ github.repository }}",
+            },
+        )
+        audit_step = doc["jobs"]["audit"]["steps"][3]
+        self.assertEqual(
+            audit_step["env"],
+            {
+                "BASE_INDEX": "${{ steps.base.outputs.base_index }}",
+                "BASE_MISSING": "${{ steps.base.outputs.base_missing }}",
+            },
+        )
+        self.assertIn('"${RUNNER_TEMP}/base-index.json"', audit_step["run"])
 
     def test_workflow_runs_the_audit_and_publishes_reports(self):
         text = self.path.read_text(encoding="utf-8")
