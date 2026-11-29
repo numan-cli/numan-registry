@@ -88,16 +88,25 @@ def _check_values(proof: dict, source: Path) -> None:
     _check_evidence_url(proof, source)
 
 
-def _check_command_list(commands: object, result: str, source: Path) -> None:
+def _check_command_values(commands: object, source: Path) -> list[str]:
     if not isinstance(commands, list):
         raise ValueError(f"{source}: commands must be an array")
     for command in commands:
         if not isinstance(command, str) or not command.strip():
             raise ValueError(f"{source}: each command must be a non-empty string")
+    return commands
+
+
+def _check_command_result(commands: list[str], result: str, source: Path) -> None:
     if result == "passed" and not commands:
         raise ValueError(f"{source}: passed proof requires commands")
     if len(set(commands)) != len(commands):
         raise ValueError(f"{source}: commands must not contain duplicates")
+
+
+def _check_command_list(commands: object, result: str, source: Path) -> None:
+    values = _check_command_values(commands, source)
+    _check_command_result(values, result, source)
 
 
 def _check_commands(proof: dict, source: Path) -> None:
