@@ -88,20 +88,24 @@ def _check_values(proof: dict, source: Path) -> None:
     _check_evidence_url(proof, source)
 
 
+def _check_command_list(commands: object, result: str, source: Path) -> None:
+    if not isinstance(commands, list):
+        raise ValueError(f"{source}: commands must be an array")
+    for command in commands:
+        if not isinstance(command, str) or not command.strip():
+            raise ValueError(f"{source}: each command must be a non-empty string")
+    if result == "passed" and not commands:
+        raise ValueError(f"{source}: passed proof requires commands")
+    if len(set(commands)) != len(commands):
+        raise ValueError(f"{source}: commands must not contain duplicates")
+
+
 def _check_commands(proof: dict, source: Path) -> None:
     if "commands" not in proof:
         if proof["result"] == "passed":
             raise ValueError(f"{source}: passed proof requires commands")
         return
-    commands = proof["commands"]
-    if not isinstance(commands, list):
-        raise ValueError(f"{source}: commands must be an array")
-    if any(not isinstance(command, str) or not command.strip() for command in commands):
-        raise ValueError(f"{source}: each command must be a non-empty string")
-    if proof["result"] == "passed" and not commands:
-        raise ValueError(f"{source}: passed proof requires commands")
-    if len(set(commands)) != len(commands):
-        raise ValueError(f"{source}: commands must not contain duplicates")
+    _check_command_list(proof["commands"], proof["result"], source)
 
 
 def _validate_proof(proof: object, source: Path) -> dict:
