@@ -303,11 +303,41 @@ class LifecycleProveTests(unittest.TestCase):
             self.mod.run_nu_check("echo supersecrettoken", nu=Path("nu"), env=env)
         mock_print.assert_called_once_with("==> nu check: echo [REDACTED]", flush=True)
 
+    def test_nu_check_redacts_overlapping_environment_values_from_original_command(self):
+        env = {
+            "AUTH_PREFIX": "Bearer ",
+            "AUTHORIZATION": "Bearer live-token",
+        }
+        with (
+            mock.patch.object(self.mod.subprocess, "run", return_value=mock.Mock(returncode=0)),
+            mock.patch("builtins.print") as mock_print,
+        ):
+            self.mod.run_nu_check(
+                'curl -H "Authorization: Bearer live-token"',
+                nu=Path("nu"),
+                env=env,
+            )
+
+        mock_print.assert_called_once_with(
+            '==> nu check: curl -H "Authorization: [REDACTED]"',
+            flush=True,
+        )
+
     def test_forward_environment_rejects_malformed_name(self):
         with self.assertRaises(ValueError) as ctx:
             self.mod.forward_environment(["FOO=BAR"])
         self.assertIn("invalid environment variable name; expected", str(ctx.exception))
         self.assertNotIn("FOO=BAR", str(ctx.exception))
+
+    def test_forward_environment_does_not_print_unset_variable_name(self):
+        with (
+            mock.patch.dict(os.environ, {}, clear=True),
+            self.assertRaises(ValueError) as ctx,
+        ):
+            self.mod.forward_environment(["GH_TOKEN"])
+
+        self.assertEqual(str(ctx.exception), "requested environment variable is not set")
+        self.assertNotIn("GH_TOKEN", str(ctx.exception))
 
     def test_nu_check_uses_exact_command_and_isolated_environment(self):
         env = {"HOME": "isolated-home"}
