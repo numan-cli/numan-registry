@@ -169,15 +169,19 @@ def _decode_expected_targets(raw: str) -> list:
     return targets
 
 
+def _expected_target_field(value: object, name: str, allowed: dict) -> str:
+    if not isinstance(value, str):
+        raise ValueError(f"unsupported expected target {name} {value!r}")
+    if value not in allowed:
+        raise ValueError(f"unsupported expected target {name} {value!r}")
+    return value
+
+
 def _parse_expected_target(target: object) -> tuple[str, str]:
     if not isinstance(target, dict):
         raise ValueError("each expected target must be an object")
-    os_name = target.get("os")
-    arch = target.get("arch")
-    if not isinstance(os_name, str) or os_name not in OS_ORDER:
-        raise ValueError(f"unsupported expected target os {os_name!r}")
-    if not isinstance(arch, str) or arch not in ARCH_ORDER:
-        raise ValueError(f"unsupported expected target arch {arch!r}")
+    os_name = _expected_target_field(target.get("os"), "os", OS_ORDER)
+    arch = _expected_target_field(target.get("arch"), "arch", ARCH_ORDER)
     return os_name, arch
 
 
