@@ -25,16 +25,39 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
+    env:
+      CODESCENE_AGENT_MODEL: ${{ vars.CODESCENE_AGENT_MODEL || 'console-fireworks-ai/auto' }}
     steps:
-      - name: Run CodeScene refactoring agent
-        uses: MesilimLLC/pr-refactoring-agent@5a23c43f1e8645a82ea1c94429c929ec88d2fcb5 # Fireworks via OpenCode Console support
+      - name: Prepare Console provider credential
+        if: startsWith(env.CODESCENE_AGENT_MODEL, 'console-fireworks-ai/')
+        id: console_credential
+        shell: bash
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: |
+          set -euo pipefail
+          key=$(printf '%s' "$OPENCODE_API_KEY" | tr -d '\r\n')
+          : "${key:?OPENCODE_API_KEY is required for Console models}"
+          credential_file=$(mktemp "${RUNNER_TEMP}/opencode-console-key.XXXXXX")
+          printf 'path=%s\n' "$credential_file" >> "$GITHUB_OUTPUT"
+          printf '%s' "$key" > "$credential_file"
+          printf 'reference={file:%s}\n' "$credential_file" >> "$GITHUB_OUTPUT"
+
+      - name: Run CodeScene refactoring agent
+        uses: MesilimLLC/pr-refactoring-agent@6071f86563051ec9d9c4c4b1dd91d6fdcf024498 # ignores the pull request's OpenCode config
+        env:
+          # The action copies this reference into opencode.json. OpenCode reads the key from runner temp.
+          OPENCODE_API_KEY: ${{ steps.console_credential.outputs.reference || secrets.OPENCODE_API_KEY }}
         with:
           pr_number: ${{ inputs.pr_number || github.event.issue.number }}
           command: ${{ (github.event_name == 'workflow_dispatch' || github.event.comment.body == '/cs-agent') && '/cs-agent skill:fix-code-health-degradations' || github.event.comment.body }}
-          model: ${{ vars.CODESCENE_AGENT_MODEL || 'console-fireworks-ai/auto' }}
+          model: ${{ env.CODESCENE_AGENT_MODEL }}
           codescene_token: ${{ secrets.CODESCENE_ACCESS_TOKEN }}
+          version: v1.1.18 # Verified to resolve the Console credential file reference.
 
-
-
+      - name: Remove Console provider credential
+        if: always() && steps.console_credential.outputs.path != ''
+        shell: bash
+        env:
+          CREDENTIAL_FILE: ${{ steps.console_credential.outputs.path }}
+        run: rm -f -- "$CREDENTIAL_FILE"
