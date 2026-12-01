@@ -255,8 +255,8 @@ The remaining problem is a smaller one: evidence is represented twice, as aggreg
   in `numan/src/core/package.rs`.
 - Production signing calls `lifecycle_proof_errors` before signing and refuses on any error
   (`numan-registry/scripts/ci-sign.py:265-282`). The gate covers plugin packages and versions
-  with an `activation` object, requires a passing proof whose `nu_version` satisfies the claimed
-  range, and exempts yanked versions (`:119-181`).
+  with an `activation` object, and requires a passing proof whose `nu_version` satisfies the
+  claimed range. It has no yanked exemption: `ci-sign.py` never reads a yanked marker.
 - `numan info` formats per-platform proof lines, coverage counts, and host warnings
   (`numan/src/cmd/info.rs:154`, `:224-237`); `numan info --json` serializes the full records.
   `numan try` prints the same proof information before installing
