@@ -12,6 +12,14 @@
     "x86_64-unknown-linux-gnu": "Linux · x64 (GNU target)",
     "aarch64-unknown-linux-gnu": "Linux · ARM64 (GNU target)"
   };
+  var PROOF_PLATFORMS = {
+    "linux/x86_64": "Linux · x64",
+    "linux/aarch64": "Linux · ARM64",
+    "macos/x86_64": "macOS · Intel",
+    "macos/aarch64": "macOS · Apple silicon",
+    "windows/x86_64": "Windows · x64",
+    "windows/aarch64": "Windows · ARM64"
+  };
 
   function escapeHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
@@ -77,6 +85,7 @@
   }
 
   function canActivate(pkg, version) {
+    if (version.yanked) return false;
     return pkg.type === "plugin" || (pkg.type === "module" && (version.activation || {}).kind === "nu-module" &&
       !!(version.artifact || {}).entry && Object.keys(version.dependencies || {}).length === 0 &&
       [undefined, "module", "all"].indexOf((version.activation || {}).import) !== -1);
@@ -105,6 +114,33 @@
     return (version.artifact || {}).kind === "archive" ? "Untargeted archive · check upstream OS requirements" : "No published binary targets";
   }
 
+  function proofCoverage(version) {
+    var proofs = version && Array.isArray(version.proofs) ? version.proofs : [];
+    var counts = {}, platforms = [];
+    proofs.forEach(function (proof) {
+      var platform = ((proof && proof.os) || "unknown") + "/" + ((proof && proof.arch) || "unknown");
+      if (!counts[platform]) { counts[platform] = { passed: 0, failed: 0 }; platforms.push(platform); }
+      if (proof && proof.result === "passed") counts[platform].passed++;
+      else if (proof && proof.result === "failed") counts[platform].failed++;
+    });
+    return platforms.sort().map(function (platform) {
+      var count = counts[platform], status;
+      if (count.passed && count.failed) status = count.passed + " passed, " + count.failed + " failed";
+      else if (count.passed) status = count.passed === 1 ? "passed" : count.passed + " passed";
+      else if (count.failed) status = count.failed === 1 ? "failed" : count.failed + " failed";
+      else status = "recorded";
+      return { platform: platform, label: PROOF_PLATFORMS[platform] || platform, passed: count.passed, failed: count.failed, status: status };
+    });
+  }
+
+  function proofCoverageHtml(version) {
+    var coverage = proofCoverage(version);
+    if (!coverage.length) return '<span class="target-summary">No per-platform proof records</span>';
+    return coverage.map(function (item) {
+      return '<span class="proof-coverage' + (item.failed ? " has-failure" : "") + '">' + escapeHtml(item.label) + " · " + escapeHtml(item.status) + "</span>";
+    }).join(" ");
+  }
+
   function command(text) {
     return '<div class="command"><code>' + escapeHtml(text) + '</code><button class="plain-button" type="button" data-copy="' + escapeHtml(text) + '" aria-label="Copy ' + escapeHtml(text) + '">Copy</button></div>';
   }
@@ -123,7 +159,8 @@
   }
 
   function evidenceSummary(version, supported) {
-    return version.evidence_tier === "provisional" ? "Provisional: " + (version.deferral_reason || "Lifecycle proof deferred") :
+    return version.yanked ? "Yanked: " + ((version.yanked || {}).reason_code || "withdrawn") + " — " + ((version.yanked || {}).evidence_url || "no evidence URL") :
+      version.evidence_tier === "provisional" ? "Provisional: " + (version.deferral_reason || "Lifecycle proof deferred") :
       (version.verified_with || []).length ? "Exact tested Nu versions are listed above. This is not an all-platform test guarantee." :
       supported ? "Lifecycle proof is missing. Production admission has not been established for this version." : "Install-only; no activation lifecycle proof is recorded.";
   }
@@ -141,6 +178,11 @@
 
   function installationHtml(id, version, supported) {
     var html = "";
+    if (version.yanked) {
+      return "<h3>Version yanked</h3><p>This catalog version is withdrawn and must not be installed or activated.</p>" +
+        "<p>Reason: <code>" + escapeHtml(version.yanked.reason_code || "withdrawn") + "</code>" +
+        (version.yanked.evidence_url ? ' · <a href="' + escapeHtml(safeUrl(version.yanked.evidence_url)) + '">Evidence</a>' : "") + "</p>";
+    }
     // Catalog values are displayed as text. Only safe package tokens become shell commands.
     if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(id) && /^[A-Za-z0-9_.+-]+$/.test(version.version || "")) {
       html += "<h3>Install this version</h3><p>After the initial setup above, inspect and install:</p>" +
@@ -160,9 +202,10 @@
     var repo = safeUrl(pkg.repo);
     var source = version.source || {};
     var tested = (version.verified_with || []).join(", ") || "No exact lifecycle-tested Nu versions recorded";
-    var supported = canActivate(pkg, version);
+    var supported = !version.yanked && canActivate(pkg, version);
     var evidence = evidenceSummary(version, supported);
     var assetHtml = artifactHtml(version);
+    var proofHtml = proofCoverageHtml(version);
     var html = '<div class="detail-heading"><h2 id="detail-title">' + escapeHtml(id) + '</h2><button class="plain-button" type="button" id="close-detail">Close details</button></div>' +
       "<p>" + escapeHtml(pkg.description) + '</p><p class="tags">' + escapeHtml((pkg.tags || []).join(" · ")) + '</p><div class="detail-actions">' +
       (repo ? '<a href="' + escapeHtml(repo) + '">Upstream documentation</a>' : "") +
@@ -170,9 +213,11 @@
       '<button class="plain-button" type="button" data-copy="' + escapeHtml(id) + '">Copy package ID</button></div>' +
       '<p><label for="package-version">Catalog version </label><select id="package-version">' + (pkg.versions || []).slice().reverse().map(function (v) {
         return '<option value="' + escapeHtml(v.version) + '"' + (v === version ? " selected" : "") + ">" + escapeHtml(v.version) + (v === latest(pkg) ? " (latest in catalog)" : "") + "</option>";
-      }).join("") + "</select></p><dl><dt>Package type</dt><dd>" + escapeHtml(pkg.type) + (supported ? " · explicit activation supported" : " · install-only") + "</dd>" +
+      }).join("") + "</select></p><dl><dt>Package type</dt><dd>" + escapeHtml(pkg.type) + (version.yanked ? " · yanked" : supported ? " · explicit activation supported" : " · install-only") + "</dd>" +
       "<dt>Declared Nu range</dt><dd><code>" + escapeHtml(version.nu_version || "Unknown") + "</code>" + compatibility(version, filters.nu) + "</dd>" +
-      "<dt>Lifecycle-tested Nu</dt><dd>" + escapeHtml(tested) + "</dd><dt>Evidence</dt><dd>" + escapeHtml(evidence) + "</dd>" +
+      "<dt>Lifecycle-tested Nu</dt><dd>" + escapeHtml(tested) + "</dd>" +
+      "<dt>Lifecycle-proof coverage</dt><dd>" + proofHtml + "</dd>" +
+      "<dt>Evidence</dt><dd>" + escapeHtml(evidence) + "</dd>" +
       "<dt>Published targets</dt><dd>" + escapeHtml(targetSummary(version)) +
       (filters.target && !targetMatches(version, filters.target) ? '<span class="compatibility" data-compatible="false">No binary published for your selected target</span>' : "") + "</dd>" +
       "<dt>Source revision</dt><dd>" + escapeHtml(source.rev || "Not recorded") + (version.provenance ? " · " + escapeHtml(version.provenance) : "") + "</dd></dl>";
@@ -186,7 +231,7 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { parseNu: parseNu, matchesNu: matchesNu, latest: latest, targetMatches: targetMatches, canActivate: canActivate, filterPackages: filterPackages, detailHtml: detailHtml, safeUrl: safeUrl, packageHash: packageHash, publicationHtml: publicationHtml };
+    module.exports = { parseNu: parseNu, matchesNu: matchesNu, latest: latest, targetMatches: targetMatches, proofCoverage: proofCoverage, canActivate: canActivate, filterPackages: filterPackages, detailHtml: detailHtml, safeUrl: safeUrl, packageHash: packageHash, publicationHtml: publicationHtml };
   }
   if (typeof document === "undefined") return;
 
@@ -238,13 +283,15 @@
     var visible = filterPackages(packages, f), html = [], lastType = "";
     visible.forEach(function (pkg) {
       var version = latest(pkg), id = pkg.id.owner + "/" + pkg.id.name;
+      var coverage = proofCoverage(version);
+      var coverageSummary = coverage.length ? "Proofs: " + coverage.map(function (item) { return item.label + " " + item.status; }).join("; ") : "";
       if (lastType !== pkg.type) {
         lastType = pkg.type;
         html.push('<tr class="group"><td colspan="4"><button type="button" data-group="' + escapeHtml(pkg.type) + '" aria-expanded="' + !collapsed[pkg.type] + '">' + (collapsed[pkg.type] ? "Show " : "Hide ") + escapeHtml(LABELS[pkg.type] || pkg.type) + "</button></td></tr>");
       }
       if (collapsed[pkg.type]) return;
       html.push('<tr class="pkg-row' + (valid && matchesNu(version.nu_version, f.nu) === true ? " is-match" : "") + '"><td class="pkg"><a href="' + escapeHtml(packageHash(id)) + '">' + escapeHtml(id) + '</a><div class="pkg-description">' + escapeHtml(pkg.description) + '</div></td><td class="type">' + escapeHtml(pkg.type) +
-        (!canActivate(pkg, version) ? '<span class="target-summary">Install-only</span>' : "") + '</td><td class="ver">' + escapeHtml(version.version || "Unavailable") + '</td><td class="nu"><code>' + escapeHtml(version.nu_version || "Unknown") + "</code>" + compatibility(version, f.nu) + '<span class="target-summary">' + escapeHtml(targetSummary(version)) + "</span></td></tr>");
+        (version.yanked ? '<span class="target-summary">Yanked</span>' : (!canActivate(pkg, version) ? '<span class="target-summary">Install-only</span>' : "")) + '</td><td class="ver">' + escapeHtml(version.version || "Unavailable") + '</td><td class="nu"><code>' + escapeHtml(version.nu_version || "Unknown") + "</code>" + compatibility(version, f.nu) + '<span class="target-summary">' + escapeHtml(targetSummary(version)) + "</span>" + (coverageSummary ? '<span class="target-summary">' + escapeHtml(coverageSummary) + "</span>" : "") + "</td></tr>");
     });
     rows.innerHTML = html.join("");
     el("package-table").hidden = !visible.length;
