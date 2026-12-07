@@ -5,12 +5,16 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPTS))
+import workflow_executor
 
 
 def load_mod(name: str, filename: str):
@@ -127,6 +131,7 @@ class LifecycleProofPlanTests(unittest.TestCase):
             "commands": "",
             "numan_version": "0.4.0",
             "numan_repo": "numan-cli/numan",
+            "artifact_prefix": "lifecycle-proof",
             "index_path": self.index_path,
         }
         index_path = values.pop("index_path")
@@ -145,6 +150,10 @@ class LifecycleProofPlanTests(unittest.TestCase):
             "acme__pkg__1.2.3__nu-0.116.1__linux-aarch64.log",
         )
         self.assertEqual(targets[0]["artifact_sha256"], "a" * 64)
+        self.assertEqual(
+            plan["artifact_pattern"],
+            "lifecycle-proof-{linux-aarch64,macos-aarch64}",
+        )
 
     def test_resolves_windows_target_to_hosted_runner_and_zip(self):
         target = self.build(targets='["windows/x86_64"]')["matrix"]["include"][0]
@@ -187,6 +196,10 @@ class LifecycleProofPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source artifacts are not supported"):
             self.build(targets='["linux/aarch64"]')
 
+    def test_rejects_artifact_prefix_glob_characters(self):
+        with self.assertRaisesRegex(ValueError, "artifact_prefix may contain only"):
+            self.build(artifact_prefix="proofs-*")
+
     def test_rejects_invalid_inputs(self):
         cases = [
             ({"targets": '["solaris/sparc"]'}, "unsupported target"),
@@ -223,6 +236,10 @@ class LifecycleProofPlanTests(unittest.TestCase):
         self.assertEqual(values["package"], "acme/pkg")
         self.assertEqual(json.loads(values["commands"]), plan["commands"])
         self.assertEqual(json.loads(values["matrix"])["include"][0]["runner"], "ubuntu-24.04-arm")
+        self.assertEqual(
+            values["artifact_pattern"],
+            "lifecycle-proof-{linux-aarch64,macos-aarch64}",
+        )
 
 
 class LifecycleProofRecordTests(unittest.TestCase):
@@ -497,6 +514,43 @@ class LifecycleProofCollectTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must be a non-empty JSON array"):
             collect_mod.parse_expected_targets("{}")
 
+    def test_main_rejects_proof_for_a_different_requested_nu_version(self):
+        root = self.make_artifacts(
+            [
+                {
+                    "os": "linux",
+                    "arch": "aarch64",
+                    "nu_version": "0.114.1",
+                    "result": "passed",
+                    "timestamp": "2026-11-11T12:00:00Z",
+                    "commands": ["init", "install", "activate"],
+                }
+            ]
+        )
+        output = root / "proofs.json"
+        summary = root / "proofs.md"
+        code = collect_mod.main(
+            [
+                "--artifacts",
+                str(root),
+                "--package",
+                "acme/pkg",
+                "--package-version",
+                "1.2.3",
+                "--nu-version",
+                "0.116.1",
+                "--expected-targets",
+                '[{"os":"linux","arch":"aarch64"}]',
+                "--output",
+                str(output),
+                "--summary",
+                str(summary),
+            ]
+        )
+        self.assertEqual(code, 2)
+        self.assertFalse(output.exists())
+        self.assertFalse(summary.exists())
+
     def test_main_writes_batch_and_fails_on_failed_proof(self):
         root = self.make_artifacts(
             [
@@ -533,6 +587,59 @@ class LifecycleProofCollectTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(json.loads(output.read_text(encoding="utf-8"))[0]["result"], "failed")
         self.assertIn("failed", summary.read_text(encoding="utf-8"))
+
+
+class RegistryCheckoutWorkflowTests(unittest.TestCase):
+    def test_all_jobs_reject_normalized_numan_checkout_paths(self):
+        workflow_path = SCRIPTS.parent / ".github" / "workflows" / "lifecycle-proof.yml"
+        text = workflow_path.read_text(encoding="utf-8")
+        data, node = workflow_executor.load_workflow(workflow_path)
+        invalid_paths = (
+            "_numan",
+            "./_numan/registry",
+            ".\\_NuMaN\\registry\\",
+        )
+
+        for job_name in ("plan", "prove", "collect"):
+            steps = workflow_executor.workflow_steps(data, node, job_name, text)
+            validate = next(
+                entry["step"]["run"]
+                for entry in steps
+                if entry["step"].get("name") == "Validate registry checkout"
+            )
+            for checkout in invalid_paths:
+                with self.subTest(job=job_name, checkout=checkout):
+                    env = {
+                        **os.environ,
+                        "PROOF_REGISTRY_CHECKOUT": checkout,
+                        "PROOF_REGISTRY_REPOSITORY": "",
+                        "PROOF_REGISTRY_REF": "",
+                        "MSYS_NO_PATHCONV": "1",
+                    }
+                    result = subprocess.run(
+                        [workflow_executor.BASH, "-e", "-c", validate],
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertNotEqual(result.returncode, 0, result.stdout)
+
+            env = {
+                **os.environ,
+                "PROOF_REGISTRY_CHECKOUT": "registry_checkout",
+                "PROOF_REGISTRY_REPOSITORY": "",
+                "PROOF_REGISTRY_REF": "",
+                "MSYS_NO_PATHCONV": "1",
+            }
+            result = subprocess.run(
+                [workflow_executor.BASH, "-e", "-c", validate],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

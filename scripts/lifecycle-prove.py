@@ -646,6 +646,9 @@ def _execute_stack(run: ProofRun) -> int:
 
 
 def _run_proof(run: ProofRun, shim_dir: Path, is_windows: bool) -> int:
+    steps = build_steps(run.package_id, run.package_version, run.commands)
+    if run.nu_check and not any(step.name == "activate" for step in steps):
+        raise ValueError("--nu-check requires an activate step in commands")
     # Rust rejects some arguments when Command launches a batch file, so
     # Windows exposes an isolated nu.exe hardlink/copy of the exact binary.
     nu_search_dir = _configure_nu_shim(run.nu, shim_dir, is_windows)

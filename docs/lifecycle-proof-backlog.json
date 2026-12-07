@@ -1,9 +1,9 @@
 {
   "schema": "numan-lifecycle-proof-backlog-v1",
-  "generated_at": "2026-11-12T14:03:58.450Z",
+  "generated_at": "2026-12-07T12:01:54Z",
   "source": {
     "index_path": "registry/index.json",
-    "index_updated_at": "2026-11-12T14:03:58Z",
+    "index_updated_at": "2026-11-02T07:51:19Z",
     "registry_revision": "seed-2026-07-02",
     "package_count": 70,
     "version_count": 93
@@ -16,28 +16,28 @@
     "macos/x86_64"
   ],
   "summary": {
-    "versions": 54,
-    "packages": 34,
-    "latest_versions": 34,
+    "versions": 56,
+    "packages": 36,
+    "latest_versions": 36,
     "historical_versions": 20,
-    "windows_passed": 53,
+    "windows_passed": 55,
     "windows_failed": 1,
-    "missing_target_proofs": 146,
-    "actionable_missing_target_proofs": 78,
+    "missing_target_proofs": 149,
+    "actionable_missing_target_proofs": 80,
     "tiers": {
-      "P0": 24,
-      "P1": 8,
+      "P0": 25,
+      "P1": 9,
       "P2": 14,
       "P3": 5,
       "Held": 3
     },
     "artifact_target_versions": {
-      "linux/x86_64": 53,
-      "linux/aarch64": 51,
-      "macos/aarch64": 52,
-      "macos/x86_64": 11
+      "linux/x86_64": 55,
+      "linux/aarch64": 52,
+      "macos/aarch64": 54,
+      "macos/x86_64": 12
     },
-    "host_blocked_missing_target_proofs": 59,
+    "host_blocked_missing_target_proofs": 60,
     "held_missing_target_proofs": 9,
     "attempted_failures": 0
   },
@@ -384,6 +384,41 @@
     },
     {
       "rank": 10,
+      "package": "JosephTLyons/nu_plugin_units",
+      "version": "0.1.9",
+      "package_type": "plugin",
+      "nu_constraint": ">=0.116.0 <0.117.0",
+      "proof_nu_version": "0.116.1",
+      "latest": true,
+      "artifact_targets": [
+        "linux/x86_64",
+        "linux/aarch64",
+        "macos/aarch64"
+      ],
+      "missing_targets": [
+        "linux/x86_64"
+      ],
+      "missing_target_count": 1,
+      "windows_proof": {
+        "result": "passed",
+        "timestamp": "2026-10-19T00:00:00Z"
+      },
+      "evidence_tier": "proven",
+      "demand_stars": 18,
+      "priority": "P0",
+      "status": "ready",
+      "reason": "",
+      "note": "Current version",
+      "host_blocked_targets": [],
+      "linux_missing_targets": [
+        "linux/x86_64"
+      ],
+      "actionable_targets": [
+        "linux/x86_64"
+      ]
+    },
+    {
+      "rank": 11,
       "package": "fdncred/nu_plugin_parquet",
       "version": "0.26.0",
       "package_type": "plugin",
@@ -421,7 +456,7 @@
       ]
     },
     {
-      "rank": 11,
+      "rank": 12,
       "package": "drbrain/nu_plugin_prometheus",
       "version": "0.13.0",
       "package_type": "plugin",
@@ -456,7 +491,7 @@
       "actionable_targets": []
     },
     {
-      "rank": 12,
+      "rank": 13,
       "package": "FMotalleb/nu_plugin_port_extension",
       "version": "0.116.0",
       "package_type": "plugin",
@@ -494,7 +529,7 @@
       ]
     },
     {
-      "rank": 13,
+      "rank": 14,
       "package": "fdncred/nu_plugin_jwalk",
       "version": "0.26.0",
       "package_type": "plugin",
@@ -532,7 +567,7 @@
       ]
     },
     {
-      "rank": 14,
+      "rank": 15,
       "package": "fdncred/nu_plugin_query_git",
       "version": "0.26.0",
       "package_type": "plugin",
@@ -570,7 +605,7 @@
       ]
     },
     {
-      "rank": 15,
+      "rank": 16,
       "package": "WindSoilder/nu_plugin_mongo",
       "version": "0.0.0-snapshot.20260816.47854d9",
       "package_type": "plugin",
@@ -608,7 +643,7 @@
       ]
     },
     {
-      "rank": 16,
+      "rank": 17,
       "package": "kik4444/nu_plugin_mime",
       "version": "0.0.0-snapshot.20260816.8e5872a",
       "package_type": "plugin",
@@ -646,7 +681,7 @@
       ]
     },
     {
-      "rank": 17,
+      "rank": 18,
       "package": "lizclipse/nu_plugin_ulid",
       "version": "0.23.0",
       "package_type": "plugin",
@@ -684,7 +719,7 @@
       ]
     },
     {
-      "rank": 18,
+      "rank": 19,
       "package": "fdncred/nu_plugin_strutils",
       "version": "0.25.0",
       "package_type": "plugin",
@@ -722,7 +757,7 @@
       ]
     },
     {
-      "rank": 19,
+      "rank": 20,
       "package": "Yethal/nu_plugin_hcl",
       "version": "0.114.1",
       "package_type": "plugin",
@@ -760,7 +795,7 @@
       ]
     },
     {
-      "rank": 20,
+      "rank": 21,
       "package": "idanarye/nu_plugin_handlebars",
       "version": "0.3.0",
       "package_type": "plugin",
@@ -798,7 +833,7 @@
       ]
     },
     {
-      "rank": 21,
+      "rank": 22,
       "package": "rhino-linux/nu_plugin_nutext",
       "version": "0.6.2",
       "package_type": "plugin",
@@ -839,7 +874,7 @@
       ]
     },
     {
-      "rank": 22,
+      "rank": 23,
       "package": "kaathewisegit/nu_plugin_endecode",
       "version": "0.0.0-snapshot.20261019.2fe5276",
       "package_type": "plugin",
@@ -880,7 +915,7 @@
       ]
     },
     {
-      "rank": 23,
+      "rank": 24,
       "package": "Kissaki/nu_plugin_bson",
       "version": "26.1160.0",
       "package_type": "plugin",
@@ -921,7 +956,7 @@
       ]
     },
     {
-      "rank": 24,
+      "rank": 25,
       "package": "SuaveIV/nu_plugin_audio",
       "version": "0.2.13",
       "package_type": "plugin",
@@ -965,7 +1000,7 @@
       ]
     },
     {
-      "rank": 25,
+      "rank": 26,
       "package": "Euphrasiologist/nu_plugin_plot",
       "version": "0.0.0-snapshot.20260816.5a1ca2a",
       "package_type": "plugin",
@@ -1002,7 +1037,7 @@
       ]
     },
     {
-      "rank": 26,
+      "rank": 27,
       "package": "Euphrasiologist/nu_plugin_bio",
       "version": "0.0.0-snapshot.20260816.49ab341",
       "package_type": "plugin",
@@ -1043,7 +1078,7 @@
       ]
     },
     {
-      "rank": 27,
+      "rank": 28,
       "package": "oderwat/nu_plugin_logfmt",
       "version": "0.0.0-snapshot.20260816.892c4f9",
       "package_type": "plugin",
@@ -1084,7 +1119,7 @@
       ]
     },
     {
-      "rank": 28,
+      "rank": 29,
       "package": "yybit/nu_plugin_x509",
       "version": "0.0.0-snapshot.20260816.15518dd",
       "package_type": "plugin",
@@ -1125,7 +1160,7 @@
       ]
     },
     {
-      "rank": 29,
+      "rank": 30,
       "package": "fnuttens/nu_plugin_hmac",
       "version": "0.27.0",
       "package_type": "plugin",
@@ -1166,7 +1201,45 @@
       ]
     },
     {
-      "rank": 30,
+      "rank": 31,
+      "package": "alex-kattathra-johnson/nu_plugin_ws",
+      "version": "1.0.6",
+      "package_type": "plugin",
+      "nu_constraint": ">=0.107.0 <0.108.0",
+      "proof_nu_version": "0.107.0",
+      "latest": true,
+      "artifact_targets": [
+        "linux/x86_64",
+        "macos/aarch64",
+        "macos/x86_64"
+      ],
+      "missing_targets": [
+        "linux/x86_64",
+        "macos/aarch64"
+      ],
+      "missing_target_count": 2,
+      "windows_proof": {
+        "result": "passed",
+        "timestamp": "2026-11-11T10:11:24Z"
+      },
+      "evidence_tier": null,
+      "demand_stars": null,
+      "priority": "P1",
+      "status": "ready",
+      "reason": "",
+      "note": "Current version",
+      "host_blocked_targets": [
+        "macos/aarch64"
+      ],
+      "linux_missing_targets": [
+        "linux/x86_64"
+      ],
+      "actionable_targets": [
+        "linux/x86_64"
+      ]
+    },
+    {
+      "rank": 32,
       "package": "abusch/nu_plugin_semver",
       "version": "0.11.17",
       "package_type": "plugin",
@@ -1210,7 +1283,7 @@
       ]
     },
     {
-      "rank": 31,
+      "rank": 33,
       "package": "b4nst/nu_plugin_format_pcap",
       "version": "0.1.0",
       "package_type": "plugin",
@@ -1254,7 +1327,7 @@
       ]
     },
     {
-      "rank": 32,
+      "rank": 34,
       "package": "nushell-works/nu_plugin_nw_ulid",
       "version": "0.2.0",
       "package_type": "plugin",
@@ -1298,7 +1371,7 @@
       ]
     },
     {
-      "rank": 33,
+      "rank": 35,
       "package": "idanarye/nu_plugin_skim",
       "version": "0.29.1",
       "package_type": "plugin",
@@ -1339,7 +1412,7 @@
       ]
     },
     {
-      "rank": 34,
+      "rank": 36,
       "package": "cptpiepmatz/nu_plugin_highlight",
       "version": "1.4.16",
       "package_type": "plugin",
@@ -1380,7 +1453,7 @@
       ]
     },
     {
-      "rank": 35,
+      "rank": 37,
       "package": "fdncred/nu_plugin_regex",
       "version": "0.23.0",
       "package_type": "plugin",
@@ -1421,7 +1494,7 @@
       ]
     },
     {
-      "rank": 36,
+      "rank": 38,
       "package": "fdncred/nu_plugin_file",
       "version": "0.26.0",
       "package_type": "plugin",
@@ -1462,7 +1535,7 @@
       ]
     },
     {
-      "rank": 37,
+      "rank": 39,
       "package": "FMotalleb/nu_plugin_desktop_notifications",
       "version": "0.114.1",
       "package_type": "plugin",
@@ -1503,7 +1576,7 @@
       ]
     },
     {
-      "rank": 38,
+      "rank": 40,
       "package": "fdncred/nu_plugin_emoji",
       "version": "0.23.0",
       "package_type": "plugin",
@@ -1544,7 +1617,7 @@
       ]
     },
     {
-      "rank": 39,
+      "rank": 41,
       "package": "fdncred/nu_plugin_json_path",
       "version": "0.24.0",
       "package_type": "plugin",
@@ -1585,7 +1658,7 @@
       ]
     },
     {
-      "rank": 40,
+      "rank": 42,
       "package": "fdncred/nu_plugin_parquet",
       "version": "0.24.0",
       "package_type": "plugin",
@@ -1626,7 +1699,7 @@
       ]
     },
     {
-      "rank": 41,
+      "rank": 43,
       "package": "drbrain/nu_plugin_prometheus",
       "version": "0.12.0",
       "package_type": "plugin",
@@ -1666,7 +1739,7 @@
       ]
     },
     {
-      "rank": 42,
+      "rank": 44,
       "package": "FMotalleb/nu_plugin_port_extension",
       "version": "0.114.1",
       "package_type": "plugin",
@@ -1707,7 +1780,7 @@
       ]
     },
     {
-      "rank": 43,
+      "rank": 45,
       "package": "fdncred/nu_plugin_query_git",
       "version": "0.24.0",
       "package_type": "plugin",
@@ -1748,7 +1821,7 @@
       ]
     },
     {
-      "rank": 44,
+      "rank": 46,
       "package": "fdncred/nu_plugin_strutils",
       "version": "0.22.0",
       "package_type": "plugin",
@@ -1789,7 +1862,7 @@
       ]
     },
     {
-      "rank": 45,
+      "rank": 47,
       "package": "Kissaki/nu_plugin_bson",
       "version": "26.1140.0",
       "package_type": "plugin",
@@ -1830,7 +1903,7 @@
       ]
     },
     {
-      "rank": 46,
+      "rank": 48,
       "package": "SuaveIV/nu_plugin_audio",
       "version": "0.2.10",
       "package_type": "plugin",
@@ -1874,40 +1947,7 @@
       ]
     },
     {
-      "rank": 47,
-      "package": "SuaveIV/nu_plugin_audio",
-      "version": "0.2.8",
-      "package_type": "plugin",
-      "nu_constraint": ">=0.113.1 <0.114.0",
-      "proof_nu_version": "0.113.1",
-      "latest": false,
-      "artifact_targets": [
-        "linux/aarch64"
-      ],
-      "missing_targets": [
-        "linux/aarch64"
-      ],
-      "missing_target_count": 1,
-      "windows_proof": {
-        "result": "passed",
-        "timestamp": "2026-11-11T10:12:18Z"
-      },
-      "evidence_tier": null,
-      "demand_stars": 0,
-      "priority": "P3",
-      "status": "ready",
-      "reason": "",
-      "note": "Historical version for older Nu support",
-      "host_blocked_targets": [],
-      "linux_missing_targets": [
-        "linux/aarch64"
-      ],
-      "actionable_targets": [
-        "linux/aarch64"
-      ]
-    },
-    {
-      "rank": 48,
+      "rank": 49,
       "package": "cptpiepmatz/nu_plugin_highlight",
       "version": "1.4.15",
       "package_type": "plugin",
@@ -1948,7 +1988,7 @@
       ]
     },
     {
-      "rank": 49,
+      "rank": 50,
       "package": "fdncred/nu_plugin_regex",
       "version": "0.22.0",
       "package_type": "plugin",
@@ -1989,7 +2029,7 @@
       ]
     },
     {
-      "rank": 50,
+      "rank": 51,
       "package": "FMotalleb/nu_plugin_image",
       "version": "0.112.2",
       "package_type": "plugin",
@@ -2033,7 +2073,7 @@
       ]
     },
     {
-      "rank": 51,
+      "rank": 52,
       "package": "FMotalleb/nu_plugin_port_extension",
       "version": "0.113.1",
       "package_type": "plugin",
@@ -2077,45 +2117,40 @@
       ]
     },
     {
-      "rank": 52,
-      "package": "galuszkak/nu_plugin_bigquery",
-      "version": "0.5.1",
+      "rank": 53,
+      "package": "SuaveIV/nu_plugin_audio",
+      "version": "0.2.8",
       "package_type": "plugin",
-      "nu_constraint": ">=0.116.0 <0.117.0",
-      "proof_nu_version": "0.116.1",
-      "latest": true,
+      "nu_constraint": ">=0.113.1 <0.114.0",
+      "proof_nu_version": "0.113.1",
+      "latest": false,
       "artifact_targets": [
-        "linux/x86_64",
-        "linux/aarch64",
-        "macos/aarch64"
-      ],
-      "missing_targets": [
-        "linux/x86_64",
-        "linux/aarch64",
-        "macos/aarch64"
-      ],
-      "missing_target_count": 3,
-      "windows_proof": {
-        "result": "passed",
-        "timestamp": "2026-11-11T10:21:50Z"
-      },
-      "evidence_tier": "proven",
-      "demand_stars": 0,
-      "priority": "Held",
-      "status": "credential-gated",
-      "reason": "Requires GOOGLE_APPLICATION_CREDENTIALS and GOOGLE_CLOUD_PROJECT; do not run without a credential-forwarding plan.",
-      "note": "Current version",
-      "host_blocked_targets": [
-        "macos/aarch64"
-      ],
-      "linux_missing_targets": [
-        "linux/x86_64",
         "linux/aarch64"
       ],
-      "actionable_targets": []
+      "missing_targets": [
+        "linux/aarch64"
+      ],
+      "missing_target_count": 1,
+      "windows_proof": {
+        "result": "passed",
+        "timestamp": "2026-11-11T10:12:18Z"
+      },
+      "evidence_tier": null,
+      "demand_stars": 0,
+      "priority": "P3",
+      "status": "ready",
+      "reason": "",
+      "note": "Historical version for older Nu support",
+      "host_blocked_targets": [],
+      "linux_missing_targets": [
+        "linux/aarch64"
+      ],
+      "actionable_targets": [
+        "linux/aarch64"
+      ]
     },
     {
-      "rank": 53,
+      "rank": 54,
       "package": "galuszkak/nu_plugin_bigquery",
       "version": "0.3.0",
       "package_type": "plugin",
@@ -2153,11 +2188,49 @@
       "actionable_targets": []
     },
     {
-      "rank": 54,
+      "rank": 55,
+      "package": "galuszkak/nu_plugin_bigquery",
+      "version": "0.5.1",
+      "package_type": "plugin",
+      "nu_constraint": ">=0.116.0 <0.117.0",
+      "proof_nu_version": "0.116.1",
+      "latest": true,
+      "artifact_targets": [
+        "linux/x86_64",
+        "linux/aarch64",
+        "macos/aarch64"
+      ],
+      "missing_targets": [
+        "linux/x86_64",
+        "linux/aarch64",
+        "macos/aarch64"
+      ],
+      "missing_target_count": 3,
+      "windows_proof": {
+        "result": "passed",
+        "timestamp": "2026-11-11T10:21:50Z"
+      },
+      "evidence_tier": "proven",
+      "demand_stars": 0,
+      "priority": "Held",
+      "status": "credential-gated",
+      "reason": "Requires GOOGLE_APPLICATION_CREDENTIALS and GOOGLE_CLOUD_PROJECT; do not run without a credential-forwarding plan.",
+      "note": "Current version",
+      "host_blocked_targets": [
+        "macos/aarch64"
+      ],
+      "linux_missing_targets": [
+        "linux/x86_64",
+        "linux/aarch64"
+      ],
+      "actionable_targets": []
+    },
+    {
+      "rank": 56,
       "package": "Trivernis/nu-plugin-dialog",
       "version": "0.1.0",
       "package_type": "plugin",
-      "nu_constraint": ">=0.78.0 <0.79.0",
+      "nu_constraint": ">=0.107.0 <0.108.0",
       "proof_nu_version": "0.107.0",
       "latest": true,
       "artifact_targets": [

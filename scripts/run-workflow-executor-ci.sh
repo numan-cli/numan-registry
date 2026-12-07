@@ -4,7 +4,7 @@ set -euo pipefail
 # Exercise the checked-in lifecycle workflow through the YAML-derived
 # executor. The success cases run the two pinned Linux callers in a bare
 # ubuntu:24.04 image. The negative case mutates the reusable workflow to write
-# its proof record to artifacts/withheld.json and requires the run to fail.
+# its proof record outside the uploaded proof path and requires collection to fail.
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 PYTHON="${PYTHON:-python}"
@@ -105,8 +105,8 @@ import sys
 
 path = Path(sys.argv[1])
 text = path.read_text(encoding="utf-8")
-needle = "--output artifacts/proof.json"
-replacement = "--output artifacts/withheld.json"
+needle = '--output "${proof}"'
+replacement = '--output "${RUNNER_TEMP}/withheld.json"'
 if text.count(needle) != 1:
     raise SystemExit(f"expected exactly one {needle!r}, found {text.count(needle)}")
 path.write_text(text.replace(needle, replacement), encoding="utf-8", newline="\n")
@@ -114,13 +114,14 @@ PY
 
   local directory
   directory=$(emit "withheld" "nu-plugin-net" "${negative_root}")
+  grep -Fq 'withheld.json' "${directory}/manifest.json"
   echo "=== withheld record: nu-plugin-net ==="
   if run_container "${directory}"; then
     echo "error: withheld-record case unexpectedly passed" >&2
     return 1
   fi
+  grep -q 'proof record missing or empty' "${directory}/run.log"
   grep -q 'no proof.json files' "${directory}/run.log"
-  test -s "${directory}/out/artifacts/linux-net-linux-x86_64/withheld.json"
   test ! -e "${directory}/out/artifacts/linux-net-linux-x86_64/proof.json"
   grep -q '^WORKFLOW_DERIVED_JOB_FAILED$' "${directory}/run.log"
 }
