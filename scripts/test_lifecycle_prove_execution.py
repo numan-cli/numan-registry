@@ -220,11 +220,18 @@ class LifecycleProveExecutionTests(LifecycleProveTestCase):
     def test_nu_check_redacts_environment_values_from_printed_command(self):
         env = {"TOKEN": "supersecrettoken"}
         with (
-            mock.patch.object(self.mod.subprocess, "run", return_value=mock.Mock(returncode=0)),
-            mock.patch("builtins.print") as mock_print,
+            mock.patch.object(
+                self.mod.subprocess,
+                "run",
+                return_value=mock.Mock(returncode=0, stdout=b"", stderr=b""),
+            ),
+            mock.patch.object(self.mod, "write_log_output") as log_output,
         ):
             self.mod.run_nu_check("echo supersecrettoken", nu=Path("nu"), env=env)
-        mock_print.assert_called_once_with("==> nu check: echo [REDACTED]", flush=True)
+        log_output.assert_called_once()
+        self.assertEqual(
+            log_output.call_args.args[0], "==> nu check: echo [REDACTED]\n"
+        )
 
     def test_forward_environment_rejects_malformed_name(self):
         with self.assertRaises(ValueError) as ctx:
@@ -234,14 +241,18 @@ class LifecycleProveExecutionTests(LifecycleProveTestCase):
 
     def test_nu_check_uses_exact_command_and_isolated_environment(self):
         env = {"HOME": "isolated-home"}
-        with mock.patch.object(self.mod.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
+        with mock.patch.object(
+            self.mod.subprocess,
+            "run",
+            return_value=mock.Mock(returncode=0, stdout=b"", stderr=b""),
+        ) as run:
             result = self.mod.run_nu_check("bq query \"SELECT 1 AS proof\"", nu=Path("nu"), env=env)
         self.assertEqual(result.returncode, 0)
         run.assert_called_once()
         args, kwargs = run.call_args
         self.assertEqual(args[0], ["nu", "-c", 'bq query "SELECT 1 AS proof"'])
         self.assertEqual(kwargs["env"], env)
-        self.assertFalse(kwargs["capture_output"])
+        self.assertTrue(kwargs["capture_output"])
 
     def test_prove_runs_complete_lifecycle_and_cleans_temporary_paths(self):
         calls: list[str] = []
