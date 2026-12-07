@@ -83,7 +83,8 @@ points at commit `82b2ce7`. On 2026-11-11, the 76 remaining activatable versions
 x86_64 against their exact `verified_with` Nu versions (83 runs). The
 candidate index was served over a loopback registry with an ephemeral key;
 the client was `numan 0.4.0` (debug); downloaded Nu archives were verified
-against the release `SHA256SUMS`, and 0.113.1 reused a cached real-Nu root pinned by `nu_exe_sha256`. The logs and per-run metadata are in
+against the release `SHA256SUMS`, and Nu 0.113.1 reused a cached real-Nu root
+pinned by `nu_exe_sha256`. The logs and per-run metadata are in
 [`evidence/2026-11-11-lifecycle/`](evidence/2026-11-11-lifecycle/).
 The batch produced 78 passes and 5 failures. Passing runs are
 recorded with their actual timestamps; failed runs are recorded with
@@ -175,3 +176,11 @@ staging proves the unsigned catalog and ephemeral signature path; neither is a
 substitute for exercising install, activation, deactivation, removal, and
 cleanup against a real Nu. If the lifecycle prove cannot run, keep the package
 out of the production catalog until the evidence is available.
+
+## Production signing gate
+
+Production signing (`scripts/ci-sign.py --production`) refuses to sign an
+activatable package version unless `proofs` contains a `result: "passed"`
+record whose exact `nu_version` satisfies the version's `nu_version` range.
+This is stricter than the existing `verified_with` validation. There is no
+production bypass: a missing or non-matching proof refuses the signature.

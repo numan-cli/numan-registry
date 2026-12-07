@@ -112,6 +112,43 @@ class WorkflowSafetyTests(unittest.TestCase):
             text = (WORKFLOWS / name).read_text(encoding="utf-8")
             self.assertIn(f"ref: {sha}", text)
 
+    def test_production_signing_enforces_proofs_without_exemption(self):
+        text = (WORKFLOWS / "production.yml").read_text(encoding="utf-8")
+        publish = job_block(text, "sign-and-publish")
+        self.assertNotIn("allow_missing_proofs", text)
+        self.assertNotIn("ALLOW_MISSING_PROOFS", publish)
+        self.assertIn("--production", publish)
+        self.assertNotIn("--allow-missing-proofs", publish)
+
+    def test_materialized_production_candidate_is_checked_before_merge(self):
+        text = (WORKFLOWS / "repo-safety.yml").read_text(encoding="utf-8")
+        script_tests = job_block(text, "script-tests", "secret-scan")
+        check = script_tests.split(
+            "      - name: Check materialized production candidate before merge", 1
+        )[1].split("      - name: Run Python unit tests", 1)[0]
+        self.assertIn("if: matrix.os == 'ubuntu-latest'", check)
+        self.assertIn("materialize_candidate.py", check)
+        self.assertIn("validate.py", check)
+        self.assertIn("ci-sign.py", check)
+        self.assertIn("--production", check)
+        self.assertLess(check.index("materialize_candidate.py"), check.index("validate.py"))
+        self.assertLess(check.index("validate.py"), check.index("ci-sign.py"))
+
+    def test_upstream_watch_records_exact_dual_platform_proofs(self):
+        text = (WORKFLOWS / "watch-indexed-updates.yml").read_text(encoding="utf-8")
+        linux = job_block(text, "prove-upstream-linux", "prove-upstream-windows")
+        windows = job_block(text, "prove-upstream-windows", "open-upstream-prs")
+        open_prs = job_block(text, "open-upstream-prs", "upstream-issues")
+        for block in (linux, windows):
+            self.assertIn("proofs: ${{ steps.prove.outputs.proofs }}", block)
+            self.assertIn("--package-version", block)
+            self.assertIn("watch_lifecycle_proofs.py record", block)
+        self.assertIn("--os linux", linux)
+        self.assertIn("--os windows", windows)
+        self.assertIn("LINUX_PROOFS:", open_prs)
+        self.assertIn("WINDOWS_PROOFS:", open_prs)
+        self.assertIn("watch_lifecycle_proofs.py attach", open_prs)
+
     def test_production_materializes_candidate_before_validate_and_sign(self):
         text = (WORKFLOWS / "production.yml").read_text(encoding="utf-8")
         validate = job_block(text, "validate", "sign-and-publish")
