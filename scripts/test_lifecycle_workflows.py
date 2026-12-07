@@ -144,9 +144,12 @@ class PlatformGapWorkflowTests(unittest.TestCase):
 
         env = engine["env"]
         self.assertIn("inputs.registry_checkout", env["PROOF_REGISTRY_CHECKOUT"])
-        self.assertIn(
-            "github.event.inputs.registry_checkout",
-            env["PROOF_REGISTRY_CHECKOUT"],
+        self.assertNotIn(
+            "github.event.inputs.registry_checkout", env["PROOF_REGISTRY_CHECKOUT"]
+        )
+        self.assertIn("inputs.commands", env["PROOF_COMMANDS"])
+        self.assertNotIn(
+            "github.event.inputs.commands", env["PROOF_COMMANDS"]
         )
         self.assertIn("format(", env["PROOF_ARTIFACTS"])
 
@@ -167,9 +170,12 @@ class PlatformGapWorkflowTests(unittest.TestCase):
             self.assertEqual(
                 external["with"]["repository"], "${{ env.PROOF_REGISTRY_REPOSITORY }}"
             )
-            self.assertEqual(
-                external["with"]["ref"], "${{ env.PROOF_REGISTRY_REF }}"
+            expected_ref = (
+                "${{ env.PROOF_REGISTRY_REF }}"
+                if job_name == "plan"
+                else "${{ needs.plan.outputs.registry_sha }}"
             )
+            self.assertEqual(external["with"]["ref"], expected_ref)
             self.assertEqual(
                 external["with"]["path"], "${{ env.PROOF_REGISTRY_CHECKOUT }}"
             )
@@ -365,7 +371,7 @@ class PlatformGapWorkflowTests(unittest.TestCase):
 
         fallback = engine["env"]["PROOF_SUMMARY_ARTIFACT"]
         self.assertIn("inputs.artifact_summary_prefix", fallback)
-        self.assertIn("github.event.inputs.artifact_summary_prefix", fallback)
+        self.assertNotIn("github.event.inputs.artifact_summary_prefix", fallback)
         self.assertIn("'lifecycle-proofs'", fallback)
         self.assertIn("format('{0}-proofs'", fallback)
         self.assertIn("inputs.artifact_prefix", fallback)

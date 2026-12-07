@@ -36,21 +36,15 @@ def _lookup_needs(token: str, ctx: dict):
     return ctx.get("needs", {}).get(job_name, {}).get("outputs", {}).get(output, "")
 
 
-def _lookup_context(token: str, ctx: dict):
-    if token.startswith("steps."):
-        step_id, separator, output = token[len("steps.") :].partition(".outputs.")
-        if not separator:
-            return ""
-        return (
-            ctx.get("steps", {})
-            .get(step_id, {})
-            .get("outputs", {})
-            .get(output, "")
-        )
-    if token.startswith("github.event.inputs."):
+def _lookup_step_output(token: str, ctx: dict):
+    step_id, separator, output = token[len("steps.") :].partition(".outputs.")
+    if not separator:
         return ""
-    if token.startswith("needs."):
-        return _lookup_needs(token, ctx)
+    step = ctx.get("steps", {}).get(step_id, {})
+    return step.get("outputs", {}).get(output, "")
+
+
+def _lookup_named_context(token: str, ctx: dict):
     for prefix, context_name in (
         ("inputs.", "inputs"),
         ("env.", "env"),
@@ -59,6 +53,16 @@ def _lookup_context(token: str, ctx: dict):
         if token.startswith(prefix):
             return ctx.get(context_name, {}).get(token[len(prefix) :], "")
     return ""
+
+
+def _lookup_context(token: str, ctx: dict):
+    if token.startswith("steps."):
+        return _lookup_step_output(token, ctx)
+    if token.startswith("github.event.inputs."):
+        return ""
+    if token.startswith("needs."):
+        return _lookup_needs(token, ctx)
+    return _lookup_named_context(token, ctx)
 
 
 def _lookup(token: str, ctx: dict):

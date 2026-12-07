@@ -112,5 +112,3 @@ def index_for(package_type="plugin", activation=None):
             }
         ],
     }
-
-\r\n

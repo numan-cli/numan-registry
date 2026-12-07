@@ -365,6 +365,15 @@ class ProductionLifecycleProofGateTests(unittest.TestCase):
         self.assertTrue(signed)
         self.assertIn("lifecycle proof gate passed for 0", stderr)
 
+    def test_null_yanked_marker_does_not_bypass_proof_gate(self):
+        package = self._package(proofs=[])
+        package["versions"][0]["yanked"] = None
+        rc, signed, _stdout, stderr = self._run(self._index(package))
+
+        self.assertEqual(rc, 1)
+        self.assertFalse(signed)
+        self.assertIn("no lifecycle proofs", stderr)
+
     def test_non_production_signing_is_unchanged(self):
         package = self._package()
         rc, signed, stdout, stderr = self._run(self._index(package), production=False)

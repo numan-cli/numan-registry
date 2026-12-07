@@ -195,7 +195,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          normalized_checkout="$(printf '%s' "${PROOF_REGISTRY_CHECKOUT}" | tr '\\' '/')"
+          normalized_checkout="$(printf '%s' "${PROOF_REGISTRY_CHECKOUT}" | tr '\134' '/')"
           normalized_checkout="${normalized_checkout,,}"
           while [[ "${normalized_checkout}" == ./* ]]; do normalized_checkout="${normalized_checkout#./}"; done
           while [[ "${normalized_checkout}" == */ ]]; do normalized_checkout="${normalized_checkout%/}"; done
@@ -291,7 +291,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          normalized_checkout="$(printf '%s' "${PROOF_REGISTRY_CHECKOUT}" | tr '\\' '/')"
+          normalized_checkout="$(printf '%s' "${PROOF_REGISTRY_CHECKOUT}" | tr '\134' '/')"
           normalized_checkout="${normalized_checkout,,}"
           while [[ "${normalized_checkout}" == ./* ]]; do normalized_checkout="${normalized_checkout#./}"; done
           while [[ "${normalized_checkout}" == */ ]]; do normalized_checkout="${normalized_checkout%/}"; done
@@ -823,7 +823,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          normalized_checkout="$(printf '%s' "${PROOF_REGISTRY_CHECKOUT}" | tr '\\' '/')"
+          normalized_checkout="$(printf '%s' "${PROOF_REGISTRY_CHECKOUT}" | tr '\134' '/')"
           normalized_checkout="${normalized_checkout,,}"
           while [[ "${normalized_checkout}" == ./* ]]; do normalized_checkout="${normalized_checkout#./}"; done
           while [[ "${normalized_checkout}" == */ ]]; do normalized_checkout="${normalized_checkout%/}"; done

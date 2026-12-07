@@ -16,6 +16,17 @@ from test_lifecycle_prove_support import LifecycleProveTestCase, load_mod
 
 
 class LifecycleProveExecutionTests(LifecycleProveTestCase):
+    def _prove(self, **overrides):
+        arguments = {
+            "package_id": "acme/pkg",
+            "numan": Path("numan"),
+            "nu": Path("nu"),
+            "root": Path("root"),
+            "keep_root": True,
+        }
+        arguments.update(overrides)
+        return self.mod.prove(self.mod.ProofRequest(**arguments))
+
     def test_prove_uses_custom_commands_in_order(self):
         calls: list[str] = []
 
@@ -31,14 +42,7 @@ class LifecycleProveExecutionTests(LifecycleProveTestCase):
                 side_effect=lambda _nu, shim_dir: shim_dir,
             ),
         ):
-            code = self.mod.prove(
-                "acme/pkg",
-                numan=Path("numan"),
-                nu=Path("nu"),
-                root=Path("root"),
-                keep_root=True,
-                commands=("init", "install", "gc"),
-            )
+            code = self._prove(commands=("init", "install", "gc"))
         self.assertEqual(code, 0)
         self.assertEqual(calls, ["init", "install", "gc"])
 
@@ -61,13 +65,7 @@ class LifecycleProveExecutionTests(LifecycleProveTestCase):
                 side_effect=lambda _nu, shim_dir: shim_dir,
             ),
         ):
-            code = self.mod.prove(
-                "acme/pkg",
-                numan=Path("numan"),
-                nu=Path("nu"),
-                root=Path("root"),
-                keep_root=True,
-            )
+            code = self._prove()
         self.assertEqual(code, 7)
         self.assertEqual(
             calls,
@@ -95,14 +93,7 @@ class LifecycleProveExecutionTests(LifecycleProveTestCase):
             ),
             mock.patch.object(self.mod, "forward_environment", return_value={}),
         ):
-            code = self.mod.prove(
-                "acme/pkg",
-                numan=Path("numan"),
-                nu=Path("nu"),
-                root=Path("root"),
-                keep_root=True,
-                nu_check="bq query \"SELECT 1 AS proof\"",
-            )
+            code = self._prove(nu_check="bq query \"SELECT 1 AS proof\"")
         self.assertEqual(code, 9)
         self.assertEqual(
             calls,
@@ -117,54 +108,12 @@ class LifecycleProveExecutionTests(LifecycleProveTestCase):
             ],
         )
 
-    def test_prove_forwards_credentials_only_to_nu_check(self):
+    def test_nu_check_uses_selected_shim_and_forwards_credentials_only_to_check(self):
         step_envs: list[tuple[str, dict[str, str]]] = []
-        check_envs: list[tuple[str, dict[str, str]]] = []
+        check_envs: list[dict[str, str]] = []
 
         def fake_run(step, env, **_kwargs):
             step_envs.append((step.name, dict(env)))
-            return mock.Mock(returncode=0)
-
-        def fake_check(command, env, **_kwargs):
-            check_envs.append((command, dict(env)))
-            return mock.Mock(returncode=0)
-
-        with (
-            mock.patch.object(self.mod, "run_step", side_effect=fake_run),
-            mock.patch.object(self.mod, "run_nu_check", side_effect=fake_check),
-            mock.patch.object(
-                self.mod,
-                "prepare_nu_search_dir",
-                side_effect=lambda _nu, shim_dir: shim_dir,
-            ),
-            mock.patch.object(
-                self.mod,
-                "forward_environment",
-                return_value={"SECRET_TOKEN": "shh-secret"},
-            ),
-        ):
-            code = self.mod.prove(
-                "acme/pkg",
-                numan=Path("numan"),
-                nu=Path("nu"),
-                root=Path("root"),
-                keep_root=True,
-                forward_env=("SECRET_TOKEN",),
-                nu_check="echo test",
-            )
-        self.assertEqual(code, 0)
-        for name, env in step_envs:
-            self.assertNotIn("SECRET_TOKEN", env, f"SECRET_TOKEN leaked to step {name}")
-        self.assertEqual(len(check_envs), 1)
-        self.assertIn("SECRET_TOKEN", check_envs[0][1])
-        self.assertEqual(check_envs[0][1]["SECRET_TOKEN"], "shh-secret")
-
-    def test_nu_check_uses_selected_nu_shim_path_without_forwarding_credentials(self):
-        step_envs: list[dict[str, str]] = []
-        check_envs: list[dict[str, str]] = []
-
-        def fake_run(_step, env, **_kwargs):
-            step_envs.append(dict(env))
             return mock.Mock(returncode=0)
 
         def fake_check(_command, env, **_kwargs):
@@ -185,31 +134,21 @@ class LifecycleProveExecutionTests(LifecycleProveTestCase):
                 return_value={"SECRET_TOKEN": "shh-secret"},
             ),
         ):
-            code = self.mod.prove(
-                "acme/pkg",
-                numan=Path("numan"),
-                nu=Path("nu"),
-                root=Path("root"),
-                keep_root=True,
-                forward_env=("SECRET_TOKEN",),
-                nu_check="echo test",
+            code = self._prove(
+                forward_env=("SECRET_TOKEN",), nu_check="echo test"
             )
-
         self.assertEqual(code, 0)
         expected_path = "selected-nu-shim" + os.pathsep
-        self.assertTrue(all(env["PATH"].startswith(expected_path) for env in step_envs))
+        for name, env in step_envs:
+            self.assertNotIn("SECRET_TOKEN", env, f"SECRET_TOKEN leaked to step {name}")
+            self.assertTrue(env["PATH"].startswith(expected_path))
+        self.assertEqual(len(check_envs), 1)
         self.assertTrue(check_envs[0]["PATH"].startswith(expected_path))
-        self.assertNotIn("SECRET_TOKEN", step_envs[0])
         self.assertEqual(check_envs[0]["SECRET_TOKEN"], "shh-secret")
 
     def test_nu_check_rejects_command_sequence_without_activate_before_running_steps(self):
         with mock.patch.object(self.mod, "run_step") as run_step:
-            code = self.mod.prove(
-                "acme/pkg",
-                numan=Path("numan"),
-                nu=Path("nu"),
-                root=Path("root"),
-                keep_root=True,
+            code = self._prove(
                 commands=("init", "install", "remove", "gc"),
                 nu_check="echo test",
             )
@@ -275,13 +214,7 @@ class LifecycleProveExecutionTests(LifecycleProveTestCase):
                 mock.patch.object(self.mod, "run_step", side_effect=fake_run),
                 mock.patch.object(self.mod.tempfile, "mkdtemp", return_value=str(shim)),
             ):
-                code = self.mod.prove(
-                    "acme/pkg",
-                    numan=Path("numan"),
-                    nu=selected_nu,
-                    root=root,
-                    keep_root=False,
-                )
+                code = self._prove(nu=selected_nu, root=root, keep_root=False)
             self.assertEqual(code, 0)
             self.assertEqual(calls, [step.name for step in self.mod.build_steps("acme/pkg")])
             expected_path = str(shim)
@@ -305,13 +238,7 @@ class LifecycleProveExecutionTests(LifecycleProveTestCase):
                     side_effect=ValueError("must be an .exe"),
                 ),
             ):
-                code = self.mod.prove(
-                    "acme/pkg",
-                    numan=Path("numan"),
-                    nu=Path("nu.cmd"),
-                    root=root,
-                    keep_root=True,
-                )
+                code = self._prove(nu=Path("nu.cmd"), root=root)
 
             self.assertEqual(code, 2)
             run_step.assert_not_called()
@@ -330,12 +257,6 @@ class LifecycleProveExecutionTests(LifecycleProveTestCase):
                     side_effect=lambda _nu, shim_dir: shim_dir,
                 ),
             ):
-                code = self.mod.prove(
-                    "acme/pkg",
-                    numan=Path("numan"),
-                    nu=Path("nu"),
-                    root=root,
-                    keep_root=True,
-                )
+                code = self._prove(root=root)
             self.assertEqual(code, 0)
             self.assertTrue(root.is_dir())

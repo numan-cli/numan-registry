@@ -30,33 +30,26 @@ class LifecycleProofCollectTests(unittest.TestCase):
             (directory / "proof.json").write_text(json.dumps(proof), encoding="utf-8")
         return root
 
+    @staticmethod
+    def proof(os_name, arch, **overrides):
+        proof = {
+            "os": os_name,
+            "arch": arch,
+            "nu_version": "0.116.1",
+            "result": "passed",
+            "timestamp": "2026-11-11T12:00:00Z",
+        }
+        proof.update(overrides)
+        if proof["result"] == "passed":
+            proof.setdefault("commands", ["init"])
+        return proof
+
     def test_collects_sorted_proofs_and_summary(self):
         root = self.make_artifacts(
             [
-                {
-                    "os": "macos",
-                    "arch": "aarch64",
-                    "nu_version": "0.116.1",
-                    "result": "passed",
-                    "timestamp": "2026-11-11T12:00:00Z",
-                    "commands": ["init"],
-                },
-                {
-                    "os": "linux",
-                    "arch": "aarch64",
-                    "nu_version": "0.116.1",
-                    "result": "passed",
-                    "timestamp": "2026-11-11T12:00:00Z",
-                    "commands": ["init"],
-                },
-                {
-                    "os": "windows",
-                    "arch": "x86_64",
-                    "nu_version": "0.116.1",
-                    "result": "passed",
-                    "timestamp": "2026-11-11T12:00:00Z",
-                    "commands": ["init"],
-                },
+                self.proof("macos", "aarch64"),
+                self.proof("linux", "aarch64"),
+                self.proof("windows", "x86_64"),
             ]
         )
         proofs = collect_mod.load_proofs(
@@ -74,40 +67,15 @@ class LifecycleProofCollectTests(unittest.TestCase):
     def test_rejects_duplicate_targets(self):
         root = self.make_artifacts(
             [
-                {
-                    "os": "linux",
-                    "arch": "aarch64",
-                    "nu_version": "0.116.1",
-                    "result": "passed",
-                    "timestamp": "2026-11-11T12:00:00Z",
-                    "commands": ["init"],
-                },
-                {
-                    "os": "linux",
-                    "arch": "aarch64",
-                    "nu_version": "0.116.1",
-                    "result": "passed",
-                    "timestamp": "2026-11-11T12:00:00Z",
-                    "commands": ["init"],
-                },
+                self.proof("linux", "aarch64"),
+                self.proof("linux", "aarch64"),
             ]
         )
         with self.assertRaisesRegex(ValueError, "duplicate proof"):
             collect_mod.load_proofs(root, {("linux", "aarch64")})
 
     def test_rejects_incomplete_expected_target_batch(self):
-        root = self.make_artifacts(
-            [
-                {
-                    "os": "linux",
-                    "arch": "aarch64",
-                    "nu_version": "0.116.1",
-                    "result": "passed",
-                    "timestamp": "2026-11-11T12:00:00Z",
-                    "commands": ["init"],
-                }
-            ]
-        )
+        root = self.make_artifacts([self.proof("linux", "aarch64")])
         with self.assertRaisesRegex(ValueError, "missing planned proof target.*macos/x86_64"):
             collect_mod.load_proofs(
                 root, {("linux", "aarch64"), ("macos", "x86_64")}
@@ -116,36 +84,15 @@ class LifecycleProofCollectTests(unittest.TestCase):
     def test_rejects_unexpected_proof_target(self):
         root = self.make_artifacts(
             [
-                {
-                    "os": "linux",
-                    "arch": "aarch64",
-                    "nu_version": "0.116.1",
-                    "result": "passed",
-                    "timestamp": "2026-11-11T12:00:00Z",
-                    "commands": ["init"],
-                },
-                {
-                    "os": "macos",
-                    "arch": "x86_64",
-                    "nu_version": "0.116.1",
-                    "result": "passed",
-                    "timestamp": "2026-11-11T12:00:00Z",
-                    "commands": ["init"],
-                },
+                self.proof("linux", "aarch64"),
+                self.proof("macos", "x86_64"),
             ]
         )
         with self.assertRaisesRegex(ValueError, "unexpected proof target.*macos/x86_64"):
             collect_mod.load_proofs(root, {("linux", "aarch64")})
 
     def test_rejects_wrong_field_types_and_invalid_timestamp(self):
-        valid = {
-            "os": "linux",
-            "arch": "aarch64",
-            "nu_version": "0.116.1",
-            "result": "passed",
-            "timestamp": "2026-11-11T12:00:00Z",
-            "commands": ["init"],
-        }
+        valid = self.proof("linux", "aarch64")
         invalid = [
             ({**valid, "os": []}, "os must be a string"),
             ({**valid, "arch": ["aarch64"]}, "arch must be a string"),
@@ -174,14 +121,10 @@ class LifecycleProofCollectTests(unittest.TestCase):
     def test_main_rejects_proof_for_a_different_requested_nu_version(self):
         root = self.make_artifacts(
             [
-                {
-                    "os": "linux",
-                    "arch": "aarch64",
-                    "nu_version": "0.114.1",
-                    "result": "passed",
-                    "timestamp": "2026-11-11T12:00:00Z",
-                    "commands": ["init", "install", "activate"],
-                }
+                self.proof(
+                    "linux", "aarch64", nu_version="0.114.1",
+                    commands=["init", "install", "activate"],
+                )
             ]
         )
         output = root / "proofs.json"
@@ -209,17 +152,7 @@ class LifecycleProofCollectTests(unittest.TestCase):
         self.assertFalse(summary.exists())
 
     def test_main_writes_batch_and_fails_on_failed_proof(self):
-        root = self.make_artifacts(
-            [
-                {
-                    "os": "linux",
-                    "arch": "aarch64",
-                    "nu_version": "0.116.1",
-                    "result": "failed",
-                    "timestamp": "2026-11-11T12:00:00Z",
-                }
-            ]
-        )
+        root = self.make_artifacts([self.proof("linux", "aarch64", result="failed")])
         output = root / "proofs.json"
         summary = root / "proofs.md"
         code = collect_mod.main(
