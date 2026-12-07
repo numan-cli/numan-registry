@@ -82,6 +82,10 @@ def _validate_commands(parsed: object) -> list[str]:
     if not parsed:
         raise ValueError("commands must be a non-empty JSON array")
     for command in parsed:
-        if not isinstance(command, str) or not command:
-            raise ValueError("each lifecycle command must be a non-empty string")
+        _validate_command(command)
     return parsed
+
+
+def _validate_command(command: object) -> None:
+    if not isinstance(command, str) or not command:
+        raise ValueError("each lifecycle command must be a non-empty string")
