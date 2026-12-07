@@ -28,7 +28,9 @@ import filecmp
 import hashlib
 import importlib.util
 import json
+import locale
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -191,6 +193,92 @@ def run_step(
     )
 
 
+def redact_values(text: str, values: tuple[str, ...]) -> str:
+    """Redact the union of sensitive spans in their original text."""
+    spans = []
+    for value in values:
+        if not value:
+            continue
+        start = 0
+        while (start := text.find(value, start)) != -1:
+            spans.append((start, start + len(value)))
+            start += 1
+
+    merged_spans = []
+    for start, end in sorted(spans):
+        if merged_spans and start <= merged_spans[-1][1]:
+            previous_start, previous_end = merged_spans[-1]
+            merged_spans[-1] = (previous_start, max(previous_end, end))
+        else:
+            merged_spans.append((start, end))
+
+    parts = []
+    cursor = 0
+    for start, end in merged_spans:
+        parts.extend((text[cursor:start], "[REDACTED]"))
+        cursor = end
+    parts.append(text[cursor:])
+    return "".join(parts)
+
+
+def decode_subprocess_output(output: bytes | str | None) -> str:
+    """Decode Nu output as UTF-8, falling back safely for native diagnostics."""
+    if isinstance(output, str):
+        return output
+    if not output:
+        return ""
+    try:
+        return output.decode("utf-8")
+    except UnicodeDecodeError:
+        encoding = locale.getpreferredencoding(False) or "utf-8"
+        return output.decode(encoding, errors="replace")
+
+
+def write_log_output(text: str, *, stream) -> None:
+    """Write output without failing when the destination cannot encode Unicode."""
+    encoding = getattr(stream, "encoding", None) or "utf-8"
+    try:
+        safe_text = text.encode(encoding, errors="backslashreplace").decode(encoding)
+    except LookupError:
+        safe_text = text.encode("utf-8", errors="backslashreplace").decode("utf-8")
+    stream.write(safe_text)
+    stream.flush()
+
+
+def run_nu_check(
+    command: str,
+    *,
+    nu: Path,
+    env: dict[str, str],
+    explicit_secrets: tuple[str, ...] = (),
+) -> subprocess.CompletedProcess[str]:
+    """Run one real-Nu check after activation in the isolated Numan home."""
+    sensitive_values = tuple(
+        value for value in env.values() if value and len(value) >= 4
+    ) + tuple(value for value in explicit_secrets if value)
+    display_cmd = redact_values(command, sensitive_values)
+    write_log_output(f"==> nu check: {display_cmd}\n", stream=sys.stdout)
+    command_args = [str(nu), "-c", command]
+    try:
+        result = subprocess.run(
+            command_args,
+            env=env,
+            capture_output=True,
+            check=False,
+            timeout=300,
+        )
+    except subprocess.TimeoutExpired:
+        raise ValueError("Nu check timed out after 300 seconds") from None
+
+    stdout = redact_values(decode_subprocess_output(result.stdout), sensitive_values)
+    stderr = redact_values(decode_subprocess_output(result.stderr), sensitive_values)
+    if stdout:
+        write_log_output(stdout, stream=sys.stdout)
+    if stderr:
+        write_log_output(stderr, stream=sys.stderr)
+    return subprocess.CompletedProcess(command_args, result.returncode, stdout, stderr)
+
+
 def isolated_environment(home: Path) -> dict[str, str]:
     """Give child processes private Nu config/data paths and no inherited secrets."""
     allowed = {"PATH", "SYSTEMROOT", "WINDIR", "SYSTEMDRIVE", "COMSPEC", "PATHEXT", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR"}
@@ -214,6 +302,51 @@ def isolated_environment(home: Path) -> dict[str, str]:
         path.mkdir(parents=True, exist_ok=True)
     env["NO_COLOR"] = "1"
     return env
+
+
+_ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_RESERVED_ENV = {
+    "APPDATA",
+    "COMSPEC",
+    "HOME",
+    "LOCALAPPDATA",
+    "NO_COLOR",
+    "NUPM_HOME",
+    "NUMAN_ALLOW_UNSIGNED",
+    "NUMAN_ROOT",
+    "PATH",
+    "PATHEXT",
+    "SYSTEMDRIVE",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "WINDIR",
+    "XDG_CACHE_HOME",
+    "XDG_CONFIG_HOME",
+    "XDG_DATA_DIRS",
+    "XDG_DATA_HOME",
+}
+
+
+def forward_environment(names: list[str] | tuple[str, ...]) -> dict[str, str]:
+    """Collect explicitly named caller variables without printing values.
+
+    The lifecycle steps do not receive these variables. They are merged only
+    into the optional post-activation Nu check, so a proof that needs cloud
+    credentials cannot leak the rest of the caller's environment into install,
+    activation, or cleanup.
+    """
+    forwarded = {}
+    for name in names:
+        if not _ENV_NAME.fullmatch(name):
+            raise ValueError("invalid environment variable name; expected [A-Za-z_][A-Za-z0-9_]*")
+        if name.upper() in _RESERVED_ENV:
+            raise ValueError(f"refusing to forward reserved environment variable: {name}")
+        if name not in os.environ:
+            raise ValueError("requested environment variable is not set")
+        forwarded[name] = os.environ[name]
+    return forwarded
 
 
 def sha256_file(path: Path) -> str:
@@ -351,6 +484,44 @@ def candidate_version(candidate_index, package_id, package_version, probe):
     return version
 
 
+def run_activation_check(
+    step: Step,
+    *,
+    nu: Path,
+    check_env: dict[str, str],
+    nu_check: str | None,
+    explicit_secrets: tuple[str, ...],
+) -> int:
+    """Run the optional real-Nu check after activation."""
+    if step.name != "activate" or not nu_check:
+        return 0
+    check = run_nu_check(
+        nu_check,
+        nu=nu,
+        env=check_env,
+        explicit_secrets=explicit_secrets,
+    )
+    if check.returncode != 0:
+        print(f"FAILED at step 'nu check' (exit {check.returncode})", file=sys.stderr)
+        return check.returncode
+    return 0
+
+
+def validate_candidate_install(
+    step: Step,
+    *,
+    package_id: str,
+    root: Path,
+    selected_version: dict | None,
+) -> None:
+    """Ensure candidate mode installed the selected package version."""
+    if step.name != "install" or selected_version is None:
+        return
+    lockfile = json.loads((root / "lockfile").read_text(encoding="utf-8"))
+    if lockfile["packages"][package_id]["version"] != selected_version["version"]:
+        raise ValueError("installed version differs from requested candidate")
+
+
 def prove(
     package_id: str,
     *,
@@ -360,28 +531,32 @@ def prove(
     keep_root: bool,
     candidate_index: Path | None = None,
     package_version: str | None = None,
+    forward_env: tuple[str, ...] = (),
+    nu_check: str | None = None,
 ) -> int:
-    # Prefer the requested Nu for `numan init` probing without mutating the
-    # caller's shell permanently: create a temporary shim that invokes the
-    # exact nu binary, ensuring numan doesn't find a different nu on PATH.
-    """
-    Run the complete lifecycle verification sequence for a package.
-    
+    """Run the complete lifecycle verification sequence for a package.
+
     Args:
         package_id: Package identifier in ``owner/name`` format.
         numan: Path to the Numan executable.
         nu: Path to the Nu executable used during initialization.
         root: Numan root directory for the verification.
         keep_root: Whether to preserve the root directory after completion.
-    
+        candidate_index: Optional path to candidate index for loopback registry.
+        package_version: Optional package version to verify.
+        forward_env: Names of environment variables to forward to the Nu check.
+        nu_check: Optional Nushell command to run after activation.
+
     Returns:
         ``0`` if every lifecycle step succeeds, ``2`` if Nu isolation fails,
         or the failing step's exit code otherwise.
-    
+
     The temporary Nu shim is removed after execution. The root directory is
     removed unless ``keep_root`` is true.
     """
-    # Create a temporary directory for the nu shim
+    # Prefer the requested Nu for `numan init` probing without mutating the
+    # caller's shell permanently: create a temporary shim that invokes the
+    # exact nu binary, ensuring numan doesn't find a different nu on PATH.
     shim_dir = Path(tempfile.mkdtemp(prefix="numan-lifecycle-prove-shim-"))
     is_windows = sys.platform == "win32"
     shim_path = shim_dir / "nu"
@@ -410,6 +585,12 @@ def prove(
         sep = os.pathsep
         env[path_key] = str(nu_search_dir) + sep + env.get(path_key, "")
 
+        # Build check_env only after Nu isolation succeeds
+        forwarded_env = forward_environment(forward_env)
+        check_env = {**env, **forwarded_env}
+        if forward_env:
+            print("forwarded to Nu check only: " + ", ".join(forward_env), flush=True)
+
         print(f"package: {package_id}")
         print(f"numan:   {numan}")
         print(f"nu:      {nu}")
@@ -418,24 +599,36 @@ def prove(
 
         with ExitStack() as stack:
             steps = build_steps(package_id, package_version)
+            selected_version = None
             if candidate_index is not None:
-                version = candidate_version(candidate_index, package_id, package_version, probe)
+                selected_version = candidate_version(candidate_index, package_id, package_version, probe)
                 url, public = stack.enter_context(candidate_registry(candidate_index))
                 # This is a brand-new test root. Configure its default before init creates state.
                 (root / "config.toml").write_text('[general]\ndefault_registry = "lifecycle-candidate"\n', encoding="utf-8")
-                steps = build_steps(package_id, version["version"])
+                steps = build_steps(package_id, selected_version["version"])
                 steps[1:1] = [Step("remove official test-root registry", ["registry", "remove", "official"]), Step("add signed candidate registry", ["registry", "add", "lifecycle-candidate", url, "--key", public])]
-                print(f"candidate package version: {version['version']}", flush=True)
+                print(f"candidate package version: {selected_version['version']}", flush=True)
                 print("candidate file SHA256: " + hashlib.sha256(candidate_index.read_bytes()).hexdigest(), flush=True)
             for step in steps:
                 result = run_step(step, numan=numan, root=root, env=env)
                 if result.returncode != 0:
                     print(f"FAILED at step {step.name!r} (exit {result.returncode})", file=sys.stderr)
                     return result.returncode
-                if step.name == "install" and candidate_index is not None:
-                    lockfile = json.loads((root / "lockfile").read_text(encoding="utf-8"))
-                    if lockfile["packages"][package_id]["version"] != version["version"]:
-                        raise ValueError("installed version differs from requested candidate")
+                check_result = run_activation_check(
+                    step,
+                    nu=nu,
+                    check_env=check_env,
+                    nu_check=nu_check,
+                    explicit_secrets=tuple(forwarded_env.values()),
+                )
+                if check_result != 0:
+                    return check_result
+                validate_candidate_install(
+                    step,
+                    package_id=package_id,
+                    root=root,
+                    selected_version=selected_version,
+                )
         print("OK: lifecycle-prove passed.")
         return 0
     except (OSError, ValueError, KeyError, IndexError, subprocess.SubprocessError) as exc:
@@ -490,6 +683,24 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--candidate-index", type=Path, help="Prove this local candidate through a loopback registry signed with an ephemeral key; never uses production keys")
     parser.add_argument("--package-version", help="Install and prove this exact catalog version")
+    parser.add_argument(
+        "--forward-env",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help=(
+            "Forward this caller environment variable to the post-activation Nu "
+            "check only; repeatable. Values are never printed."
+        ),
+    )
+    parser.add_argument(
+        "--nu-check",
+        help=(
+            "Exact Nushell command to run after activation and before doctor; "
+            "a nonzero exit fails the lifecycle proof. Must not contain credential "
+            "literals (use --forward-env instead)."
+        ),
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -536,6 +747,8 @@ def main(argv: list[str] | None = None) -> int:
         keep_root=keep_root,
         candidate_index=args.candidate_index.resolve() if args.candidate_index else None,
         package_version=args.package_version,
+        forward_env=tuple(args.forward_env),
+        nu_check=args.nu_check,
     )
 
 

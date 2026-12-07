@@ -432,6 +432,47 @@ class LifecycleEvidenceErrorsTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("acme/pkg@1.0.0", errors[0])
 
+    def test_provisional_version_does_not_require_verified_with(self):
+        index = {
+            "packages": [
+                {
+                    "id": {"owner": "acme", "name": "pkg"},
+                    "type": "plugin",
+                    "versions": [
+                        {
+                            "version": "1.0.0",
+                            "nu_version": "0.100.0",
+                            "evidence_tier": "provisional",
+                            "deferral_reason": "lifecycle proof failed",
+                            "proofs": [{"result": "failed"}],
+                        }
+                    ],
+                }
+            ]
+        }
+        self.assertEqual(self.validate.lifecycle_evidence_errors(index), [])
+
+    def test_provisional_version_rejects_verified_with(self):
+        index = {
+            "packages": [
+                {
+                    "id": {"owner": "acme", "name": "pkg"},
+                    "type": "plugin",
+                    "versions": [
+                        {
+                            "version": "1.0.0",
+                            "nu_version": "0.100.0",
+                            "evidence_tier": "provisional",
+                            "verified_with": ["0.100.0"],
+                        }
+                    ],
+                }
+            ]
+        }
+        errors = self.validate.lifecycle_evidence_errors(index)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("provisional versions cannot list verified_with", errors[0])
+
     def test_non_activatable_version_skipped(self):
         index = {
             "packages": [
