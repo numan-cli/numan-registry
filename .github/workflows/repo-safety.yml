@@ -29,6 +29,25 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install cryptography jsonschema coverage==7.15.4 PyYAML==6.0.3
+      - name: Check materialized production candidate before merge
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidate="${RUNNER_TEMP}/materialized-index.json"
+          key="${RUNNER_TEMP}/candidate-signing.key"
+          signature="${RUNNER_TEMP}/candidate-index.sig"
+          trap 'rm -f "$key" "$signature"' EXIT
+          python scripts/materialize_candidate.py --index registry/index.json --out "$candidate"
+          python scripts/validate.py --index "$candidate" --schema schemas/index-v1.json --skip-signature --skip-artifacts
+          python - "$key" <<'PY'
+          import sys
+          from pathlib import Path
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+          Path(sys.argv[1]).write_bytes(Ed25519PrivateKey.generate().private_bytes_raw())
+          PY
+          python scripts/ci-sign.py --index "$candidate" --sig "$signature" --key-id candidate-check --priv-file "$key" --production
       - name: Run Python unit tests
         run: |
           python -m coverage run -m unittest discover -s scripts -p "test_*.py" -v
