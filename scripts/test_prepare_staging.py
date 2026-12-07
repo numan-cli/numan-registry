@@ -21,6 +21,10 @@ class PrepareStagingTests(unittest.TestCase):
         provisional = json.loads((root / "registry/provisional.json").read_text(encoding="utf-8"))
         for package in production["packages"]:
             for version in package["versions"]:
+                if version.get("evidence_tier") == "provisional":
+                    self.assertFalse(version.get("verified_with"), package["id"])
+                    self.assertTrue(version.get("deferral_reason"), package["id"])
+                    continue
                 if package["type"] == "plugin" or version.get("activation", {}).get("kind") == "nu-module":
                     self.assertTrue(version.get("verified_with"), package["id"])
         for package in provisional["packages"]:

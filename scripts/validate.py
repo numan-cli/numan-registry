@@ -173,6 +173,13 @@ def lifecycle_evidence_errors(index, *, allow_missing=False):
     for package in index.get("packages", []):
         package_id = f"{package['id']['owner']}/{package['id']['name']}"
         for version in package.get("versions", []):
+            if version.get("evidence_tier") == "provisional":
+                if version.get("verified_with"):
+                    label = f"{package_id}@{version.get('version', '<unknown>')}"
+                    errors.append(
+                        f"{label}: provisional versions cannot list verified_with"
+                    )
+                continue
             activatable = package.get("type") == "plugin" or "activation" in version
             if not activatable:
                 continue

@@ -1,6 +1,7 @@
 {
   "run_date": "2026-11-11",
   "scope": {
+    "platform": "windows/x86_64",
     "versions": 76,
     "runs": 83
   },
@@ -1371,6 +1372,7 @@
     "The candidate index was served over a loopback HTTP server with an ephemeral Ed25519 key.",
     "Nu release archives were verified against the published SHA256SUMS before extraction.",
     "Failed runs are recorded with result=failed and no commands list.",
-    "The candidate index hash identifies the working-tree index before these results were applied; only proof records changed afterward."
+    "The candidate index hash identifies the working-tree index before these results were applied; only proof records changed afterward.",
+    "This summary covers only the 2026-11-11 Windows x86_64 batch (83 runs: 78 passed, 5 failed); the PR-wide total also includes 12 October passes, two Linux passes, and the separate BigQuery run."
   ]
 }

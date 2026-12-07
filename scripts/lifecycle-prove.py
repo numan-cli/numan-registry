@@ -192,26 +192,66 @@ def run_step(
     )
 
 
+def redact_values(text: str, values: tuple[str, ...]) -> str:
+    """Redact the union of sensitive spans in their original text."""
+    spans = []
+    for value in values:
+        if not value:
+            continue
+        start = 0
+        while (start := text.find(value, start)) != -1:
+            spans.append((start, start + len(value)))
+            start += 1
+
+    merged_spans = []
+    for start, end in sorted(spans):
+        if merged_spans and start <= merged_spans[-1][1]:
+            previous_start, previous_end = merged_spans[-1]
+            merged_spans[-1] = (previous_start, max(previous_end, end))
+        else:
+            merged_spans.append((start, end))
+
+    parts = []
+    cursor = 0
+    for start, end in merged_spans:
+        parts.extend((text[cursor:start], "[REDACTED]"))
+        cursor = end
+    parts.append(text[cursor:])
+    return "".join(parts)
+
+
 def run_nu_check(
     command: str,
     *,
     nu: Path,
     env: dict[str, str],
+    explicit_secrets: tuple[str, ...] = (),
 ) -> subprocess.CompletedProcess[str]:
     """Run one real-Nu check after activation in the isolated Numan home."""
-    display_cmd = command
-    for val in env.values():
-        if val and len(val) >= 4 and val in display_cmd:
-            display_cmd = display_cmd.replace(val, "[REDACTED]")
+    sensitive_values = tuple(
+        value for value in env.values() if value and len(value) >= 4
+    ) + tuple(value for value in explicit_secrets if value)
+    display_cmd = redact_values(command, sensitive_values)
     print(f"==> nu check: {display_cmd}", flush=True)
-    return subprocess.run(
-        [str(nu), "-c", command],
-        env=env,
-        text=True,
-        capture_output=False,
-        check=False,
-        timeout=300,
-    )
+    try:
+        result = subprocess.run(
+            [str(nu), "-c", command],
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False,
+            timeout=300,
+        )
+    except subprocess.TimeoutExpired:
+        raise ValueError("Nu check timed out after 300 seconds") from None
+
+    result.stdout = redact_values(result.stdout or "", sensitive_values)
+    result.stderr = redact_values(result.stderr or "", sensitive_values)
+    if result.stdout:
+        print(result.stdout, end="", flush=True)
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr, flush=True)
+    return result
 
 
 def isolated_environment(home: Path) -> dict[str, str]:
@@ -279,7 +319,7 @@ def forward_environment(names: list[str] | tuple[str, ...]) -> dict[str, str]:
         if name.upper() in _RESERVED_ENV:
             raise ValueError(f"refusing to forward reserved environment variable: {name}")
         if name not in os.environ:
-            raise ValueError(f"requested environment variable is not set: {name}")
+            raise ValueError("requested environment variable is not set")
         forwarded[name] = os.environ[name]
     return forwarded
 
@@ -419,6 +459,44 @@ def candidate_version(candidate_index, package_id, package_version, probe):
     return version
 
 
+def run_activation_check(
+    step: Step,
+    *,
+    nu: Path,
+    check_env: dict[str, str],
+    nu_check: str | None,
+    explicit_secrets: tuple[str, ...],
+) -> int:
+    """Run the optional real-Nu check after activation."""
+    if step.name != "activate" or not nu_check:
+        return 0
+    check = run_nu_check(
+        nu_check,
+        nu=nu,
+        env=check_env,
+        explicit_secrets=explicit_secrets,
+    )
+    if check.returncode != 0:
+        print(f"FAILED at step 'nu check' (exit {check.returncode})", file=sys.stderr)
+        return check.returncode
+    return 0
+
+
+def validate_candidate_install(
+    step: Step,
+    *,
+    package_id: str,
+    root: Path,
+    selected_version: dict | None,
+) -> None:
+    """Ensure candidate mode installed the selected package version."""
+    if step.name != "install" or selected_version is None:
+        return
+    lockfile = json.loads((root / "lockfile").read_text(encoding="utf-8"))
+    if lockfile["packages"][package_id]["version"] != selected_version["version"]:
+        raise ValueError("installed version differs from requested candidate")
+
+
 def prove(
     package_id: str,
     *,
@@ -483,7 +561,8 @@ def prove(
         env[path_key] = str(nu_search_dir) + sep + env.get(path_key, "")
 
         # Build check_env only after Nu isolation succeeds
-        check_env = {**env, **forward_environment(forward_env)}
+        forwarded_env = forward_environment(forward_env)
+        check_env = {**env, **forwarded_env}
         if forward_env:
             print("forwarded to Nu check only: " + ", ".join(forward_env), flush=True)
 
@@ -495,29 +574,36 @@ def prove(
 
         with ExitStack() as stack:
             steps = build_steps(package_id, package_version)
+            selected_version = None
             if candidate_index is not None:
-                version = candidate_version(candidate_index, package_id, package_version, probe)
+                selected_version = candidate_version(candidate_index, package_id, package_version, probe)
                 url, public = stack.enter_context(candidate_registry(candidate_index))
                 # This is a brand-new test root. Configure its default before init creates state.
                 (root / "config.toml").write_text('[general]\ndefault_registry = "lifecycle-candidate"\n', encoding="utf-8")
-                steps = build_steps(package_id, version["version"])
+                steps = build_steps(package_id, selected_version["version"])
                 steps[1:1] = [Step("remove official test-root registry", ["registry", "remove", "official"]), Step("add signed candidate registry", ["registry", "add", "lifecycle-candidate", url, "--key", public])]
-                print(f"candidate package version: {version['version']}", flush=True)
+                print(f"candidate package version: {selected_version['version']}", flush=True)
                 print("candidate file SHA256: " + hashlib.sha256(candidate_index.read_bytes()).hexdigest(), flush=True)
             for step in steps:
                 result = run_step(step, numan=numan, root=root, env=env)
                 if result.returncode != 0:
                     print(f"FAILED at step {step.name!r} (exit {result.returncode})", file=sys.stderr)
                     return result.returncode
-                if step.name == "activate" and nu_check:
-                    check = run_nu_check(nu_check, nu=nu, env=check_env)
-                    if check.returncode != 0:
-                        print(f"FAILED at step 'nu check' (exit {check.returncode})", file=sys.stderr)
-                        return check.returncode
-                if step.name == "install" and candidate_index is not None:
-                    lockfile = json.loads((root / "lockfile").read_text(encoding="utf-8"))
-                    if lockfile["packages"][package_id]["version"] != version["version"]:
-                        raise ValueError("installed version differs from requested candidate")
+                check_result = run_activation_check(
+                    step,
+                    nu=nu,
+                    check_env=check_env,
+                    nu_check=nu_check,
+                    explicit_secrets=tuple(forwarded_env.values()),
+                )
+                if check_result != 0:
+                    return check_result
+                validate_candidate_install(
+                    step,
+                    package_id=package_id,
+                    root=root,
+                    selected_version=selected_version,
+                )
         print("OK: lifecycle-prove passed.")
         return 0
     except (OSError, ValueError, KeyError, IndexError, subprocess.SubprocessError) as exc:

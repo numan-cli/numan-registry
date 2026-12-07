@@ -296,12 +296,66 @@ class LifecycleProveTests(unittest.TestCase):
 
     def test_nu_check_redacts_environment_values_from_printed_command(self):
         env = {"TOKEN": "supersecrettoken"}
+        result = mock.Mock(
+            returncode=0,
+            stdout="plugin output: supersecrettoken\n",
+            stderr="plugin error: supersecrettoken\n",
+        )
         with (
-            mock.patch.object(self.mod.subprocess, "run", return_value=mock.Mock(returncode=0)),
+            mock.patch.object(self.mod.subprocess, "run", return_value=result) as run,
             mock.patch("builtins.print") as mock_print,
         ):
             self.mod.run_nu_check("echo supersecrettoken", nu=Path("nu"), env=env)
-        mock_print.assert_called_once_with("==> nu check: echo [REDACTED]", flush=True)
+        mock_print.assert_has_calls(
+            [
+                mock.call("==> nu check: echo [REDACTED]", flush=True),
+                mock.call("plugin output: [REDACTED]\n", end="", flush=True),
+                mock.call(
+                    "plugin error: [REDACTED]\n",
+                    end="",
+                    file=sys.stderr,
+                    flush=True,
+                ),
+            ]
+        )
+        args, kwargs = run.call_args
+        self.assertEqual(args[0], ["nu", "-c", "echo supersecrettoken"])
+        self.assertTrue(kwargs["capture_output"])
+
+    def test_nu_check_merges_overlapping_secrets_in_command_and_output(self):
+        env = {
+            "AUTH_PREFIX": "Bearer ",
+            "AUTHORIZATION": "Bearer live-token",
+        }
+        result = mock.Mock(
+            returncode=0,
+            stdout="plugin output: Bearer live-token\n",
+            stderr="",
+        )
+        with (
+            mock.patch.object(self.mod.subprocess, "run", return_value=result) as run,
+            mock.patch("builtins.print") as mock_print,
+        ):
+            self.mod.run_nu_check(
+                'curl -H "Authorization: Bearer live-token"',
+                nu=Path("nu"),
+                env=env,
+            )
+
+        mock_print.assert_has_calls(
+            [
+                mock.call(
+                    '==> nu check: curl -H "Authorization: [REDACTED]"',
+                    flush=True,
+                ),
+                mock.call("plugin output: [REDACTED]\n", end="", flush=True),
+            ]
+        )
+        args, _kwargs = run.call_args
+        self.assertEqual(
+            args[0],
+            ["nu", "-c", 'curl -H "Authorization: Bearer live-token"'],
+        )
 
     def test_forward_environment_rejects_malformed_name(self):
         with self.assertRaises(ValueError) as ctx:
@@ -309,16 +363,26 @@ class LifecycleProveTests(unittest.TestCase):
         self.assertIn("invalid environment variable name; expected", str(ctx.exception))
         self.assertNotIn("FOO=BAR", str(ctx.exception))
 
+    def test_forward_environment_does_not_print_missing_name(self):
+        with mock.patch.dict(self.mod.os.environ, {}, clear=True):
+            with self.assertRaises(ValueError) as ctx:
+                self.mod.forward_environment(["ghp_abc123"])
+        self.assertEqual(str(ctx.exception), "requested environment variable is not set")
+
     def test_nu_check_uses_exact_command_and_isolated_environment(self):
         env = {"HOME": "isolated-home"}
-        with mock.patch.object(self.mod.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
+        with mock.patch.object(
+            self.mod.subprocess,
+            "run",
+            return_value=mock.Mock(returncode=0, stdout="", stderr=""),
+        ) as run:
             result = self.mod.run_nu_check("bq query \"SELECT 1 AS proof\"", nu=Path("nu"), env=env)
         self.assertEqual(result.returncode, 0)
         run.assert_called_once()
         args, kwargs = run.call_args
         self.assertEqual(args[0], ["nu", "-c", 'bq query "SELECT 1 AS proof"'])
         self.assertEqual(kwargs["env"], env)
-        self.assertFalse(kwargs["capture_output"])
+        self.assertTrue(kwargs["capture_output"])
 
     def test_prove_runs_complete_lifecycle_and_cleans_temporary_paths(self):
         calls: list[str] = []

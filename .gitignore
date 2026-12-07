@@ -25,3 +25,5 @@ __pycache__/
 
 # Un-ignore evidence log files so global gitignores do not omit auditable proofs
 !docs/evidence/**/*.log
+docs/evidence/**/*-private.*
+docs/evidence/**/*_private_key*
