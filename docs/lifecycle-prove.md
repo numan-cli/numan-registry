@@ -83,9 +83,9 @@ is omitted, the plan uses the standard sequence for that kind: the full
 `init -> registry sync -> search -> info -> install -> activate -> doctor ->
 list -> deactivate -> remove -> gc` for plugins; module commands add the module
 vendor-autoload probe where applicable; only `install-only` packages use the
-narrower lifecycle, while `nu-completion` uses the standard sequence. Pass
-`commands` as a JSON list to override the sequence for a package with a specific
-contract.
+narrower lifecycle, while `nu-completion` packages use the standard sequence. Pass
+`commands` as a JSON list to override the sequence for a package with a
+specific contract.
 
 The workflow has three triggers. `pull_request` runs the checked-in default
 self-test before merge. `workflow_dispatch` is available only after the workflow

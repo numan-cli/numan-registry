@@ -116,6 +116,7 @@ class ProofRequest:
     commands: str | None = None
     numan_version: str = "0.4.0"
     numan_repo: str = "numan-cli/numan"
+    artifact_prefix: str = "lifecycle-proof"
 
 
 def parse_json_list(raw: str, label: str) -> list:
@@ -385,6 +386,12 @@ def build_plan(request: ProofRequest, index_path: Path) -> dict:
     resolved_commands = parse_commands(request.commands, kind)
     _validate_nu(request.nu_version, version_entry, package, request.package_version)
     resolved_targets = resolve_targets(request, version_entry)
+    if re.fullmatch(r"[A-Za-z0-9._-]+", request.artifact_prefix) is None:
+        raise ValueError("artifact_prefix may contain only letters, digits, '.', '_' and '-'")
+    labels = [target["label"] for target in resolved_targets]
+    artifact_pattern = f"{request.artifact_prefix}-{labels[0]}"
+    if len(labels) > 1:
+        artifact_pattern = f"{request.artifact_prefix}-{{{','.join(labels)}}}"
     return {
         "package": package,
         "package_version": request.package_version,
@@ -393,6 +400,7 @@ def build_plan(request: ProofRequest, index_path: Path) -> dict:
         "commands": resolved_commands,
         "numan_version": request.numan_version,
         "numan_repo": request.numan_repo,
+        "artifact_pattern": artifact_pattern,
         "matrix": {"include": resolved_targets},
     }
 
@@ -408,6 +416,7 @@ def write_github_output(path: Path, plan: dict) -> None:
         "matrix": json.dumps(plan["matrix"], separators=(",", ":")),
         "numan_version": plan["numan_version"],
         "numan_repo": plan["numan_repo"],
+        "artifact_pattern": plan["artifact_pattern"],
     }
     with path.open("a", encoding="utf-8", newline="\n") as output:
         for key, value in values.items():
@@ -424,6 +433,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--commands", default="", help="Optional JSON array of lifecycle commands")
     parser.add_argument("--numan-version", default="0.4.0")
     parser.add_argument("--numan-repo", default="numan-cli/numan")
+    parser.add_argument("--artifact-prefix", default="lifecycle-proof")
     parser.add_argument("--index", type=Path, default=Path("registry/index.json"))
     parser.add_argument("--github-output", type=Path)
     args = parser.parse_args(argv)
@@ -437,6 +447,7 @@ def main(argv: list[str] | None = None) -> int:
         commands=args.commands,
         numan_version=args.numan_version,
         numan_repo=args.numan_repo,
+        artifact_prefix=args.artifact_prefix,
     )
     try:
         plan = build_plan(request, args.index)

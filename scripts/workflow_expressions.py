@@ -37,7 +37,17 @@ def _lookup_needs(token: str, ctx: dict):
 
 
 def _lookup_context(token: str, ctx: dict):
-    if token.startswith("github.event.inputs.") or token.startswith("steps."):
+    if token.startswith("steps."):
+        step_id, separator, output = token[len("steps.") :].partition(".outputs.")
+        if not separator:
+            return ""
+        return (
+            ctx.get("steps", {})
+            .get(step_id, {})
+            .get("outputs", {})
+            .get(output, "")
+        )
+    if token.startswith("github.event.inputs."):
         return ""
     if token.startswith("needs."):
         return _lookup_needs(token, ctx)
@@ -59,6 +69,8 @@ def _lookup(token: str, ctx: dict):
         return None
     if token == "runner.os":
         return ctx.get("runner", {}).get("os", "Linux")
+    if token == "runner.temp":
+        return ctx.get("runner", {}).get("temp", "/tmp/runner-temp")
     if token == "github.ref":
         return "refs/heads/main"
     return _lookup_context(token, ctx)
@@ -91,10 +103,10 @@ def _ends_with(args: list) -> bool:
 
 
 _FUNCTIONS = {
-    "always": lambda args: True,
-    "success": lambda args: True,
-    "failure": lambda args: False,
-    "cancelled": lambda args: False,
+    "always": lambda args, ctx: True,
+    "success": lambda args, ctx: not ctx.get("job_failed", False),
+    "failure": lambda args, ctx: bool(ctx.get("job_failed", False)),
+    "cancelled": lambda args, ctx: bool(ctx.get("job_cancelled", False)),
     "format": _format,
     "contains": _contains,
     "startsWith": _starts_with,
@@ -107,6 +119,8 @@ def _call_function(name: str, args: list, _ctx: dict):
         function = _FUNCTIONS[name]
     except KeyError as exc:
         raise ValueError(f"unsupported expression function: {name}") from exc
+    if name in {"always", "success", "failure", "cancelled"}:
+        return function(args, _ctx)
     return function(args)
 
 
@@ -265,4 +279,21 @@ def step_condition(step, ctx: dict) -> tuple[bool, bool]:
     always = "always()" in text
     if text.startswith(chr(36) + "{{") and text.endswith("}}"):
         text = text[3:-2].strip()
+    status = runtime_status_condition(text)
+    if status is not None:
+        return True, status == "failure"
     return bool(eval_expression(text, ctx)), always
+
+
+def runtime_status_condition(condition: str) -> str | None:
+    """Return a simple job-status condition for the step executor to defer."""
+    text = condition.strip()
+    if text.startswith(chr(36) + "{{") and text.endswith("}}"):
+        text = text[3:-2].strip()
+    if not re.search(r"\b(?:success|failure|cancelled)\s*\(", text):
+        return None
+    if text in {"success()", "failure()"}:
+        return text[:-2]
+    raise ValueError(
+        "workflow executor supports success() or failure() only as a whole step condition"
+    )

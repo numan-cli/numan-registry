@@ -154,26 +154,26 @@ permissions:
   contents: read
 
 concurrency:
-  group: lifecycle-proof-${{ github.ref }}-${{ inputs.artifact_prefix || github.event.inputs.artifact_prefix || 'lifecycle-proof' }}
+  group: lifecycle-proof-${{ github.ref }}-${{ inputs.artifact_prefix || 'lifecycle-proof' }}
   cancel-in-progress: false
 
 env:
-  PROOF_PACKAGE: ${{ inputs.package || github.event.inputs.package || 'JosephTLyons/nu_plugin_units' }}
-  PROOF_PACKAGE_VERSION: ${{ inputs.package_version || github.event.inputs.package_version || '0.1.9' }}
-  PROOF_NU_VERSION: ${{ inputs.nu_version || github.event.inputs.nu_version || '0.116.1' }}
-  PROOF_TARGETS: ${{ inputs.targets || github.event.inputs.targets || '["linux/aarch64","macos/aarch64"]' }}
-  PROOF_ARTIFACT_PREFIX: ${{ inputs.artifact_prefix || github.event.inputs.artifact_prefix || 'lifecycle-proof' }}
-  PROOF_SUMMARY_ARTIFACT: ${{ inputs.artifact_summary_prefix || github.event.inputs.artifact_summary_prefix || (inputs.artifact_prefix == 'lifecycle-proof' && 'lifecycle-proofs') || (github.event.inputs.artifact_prefix == 'lifecycle-proof' && 'lifecycle-proofs') || format('{0}-proofs', inputs.artifact_prefix || github.event.inputs.artifact_prefix || 'lifecycle') }}
-  PROOF_ACTIVATION_KIND: ${{ inputs.activation_kind || github.event.inputs.activation_kind || '' }}
-  PROOF_COMMANDS: ${{ inputs.commands || github.event.inputs.commands || '' }}
-  PROOF_NUMAN_VERSION: ${{ inputs.numan_version || github.event.inputs.numan_version || '0.4.0' }}
-  PROOF_NUMAN_REPO: ${{ inputs.numan_repo || github.event.inputs.numan_repo || 'numan-cli/numan' }}
+  PROOF_PACKAGE: ${{ inputs.package || 'JosephTLyons/nu_plugin_units' }}
+  PROOF_PACKAGE_VERSION: ${{ inputs.package_version || '0.1.9' }}
+  PROOF_NU_VERSION: ${{ inputs.nu_version || '0.116.1' }}
+  PROOF_TARGETS: ${{ inputs.targets || '["linux/aarch64","macos/aarch64"]' }}
+  PROOF_ARTIFACT_PREFIX: ${{ inputs.artifact_prefix || 'lifecycle-proof' }}
+  PROOF_SUMMARY_ARTIFACT: ${{ inputs.artifact_summary_prefix || (inputs.artifact_prefix == 'lifecycle-proof' && 'lifecycle-proofs') || format('{0}-proofs', inputs.artifact_prefix || 'lifecycle-proof') }}
+  PROOF_ACTIVATION_KIND: ${{ inputs.activation_kind || '' }}
+  PROOF_COMMANDS: ${{ inputs.commands || '' }}
+  PROOF_NUMAN_VERSION: ${{ inputs.numan_version || '0.4.0' }}
+  PROOF_NUMAN_REPO: ${{ inputs.numan_repo || 'numan-cli/numan' }}
   # Pinned from numan-cli/numan v0.4.0 src/cmd/self_update.rs; verify upstream key rotations before changing.
   NUMAN_RELEASE_PUBLIC_KEY_B64: ZyxTCLZyE1xDNnxiHmkSlUe8Y1IIvFoT+XR/+PgVcpw=
-  PROOF_REGISTRY_REPOSITORY: ${{ inputs.registry_repository || github.event.inputs.registry_repository || '' }}
-  PROOF_REGISTRY_REF: ${{ inputs.registry_ref || github.event.inputs.registry_ref || '' }}
-  PROOF_REGISTRY_CHECKOUT: ${{ inputs.registry_checkout || github.event.inputs.registry_checkout || '.' }}
-  PROOF_ARTIFACTS: ${{ format('{0}/artifacts', inputs.registry_checkout || github.event.inputs.registry_checkout || '.') }}
+  PROOF_REGISTRY_REPOSITORY: ${{ inputs.registry_repository || '' }}
+  PROOF_REGISTRY_REF: ${{ inputs.registry_ref || '' }}
+  PROOF_REGISTRY_CHECKOUT: ${{ inputs.registry_checkout || '.' }}
+  PROOF_ARTIFACTS: ${{ format('{0}/artifacts', inputs.registry_checkout || '.') }}
 
 jobs:
   plan:
@@ -186,14 +186,19 @@ jobs:
       activation_kind: ${{ steps.plan.outputs.activation_kind }}
       commands: ${{ steps.plan.outputs.commands }}
       matrix: ${{ steps.plan.outputs.matrix }}
+      registry_sha: ${{ steps.registry_revision.outputs.sha }}
       numan_version: ${{ steps.plan.outputs.numan_version }}
       numan_repo: ${{ steps.plan.outputs.numan_repo }}
+      artifact_pattern: ${{ steps.plan.outputs.artifact_pattern }}
     steps:
       - name: Validate registry checkout
         shell: bash
         run: |
           set -euo pipefail
-          normalized_checkout="${PROOF_REGISTRY_CHECKOUT//\\//}"
+          normalized_checkout="$(printf '%s' "${PROOF_REGISTRY_CHECKOUT}" | tr '\\' '/')"
+          normalized_checkout="${normalized_checkout,,}"
+          while [[ "${normalized_checkout}" == ./* ]]; do normalized_checkout="${normalized_checkout#./}"; done
+          while [[ "${normalized_checkout}" == */ ]]; do normalized_checkout="${normalized_checkout%/}"; done
           if [[ "${normalized_checkout}" =~ ^[A-Za-z]: ]]; then
             echo "error: registry_checkout must be workspace-relative" >&2
             exit 1
@@ -203,7 +208,7 @@ jobs:
             exit 1
           fi
           case "${normalized_checkout}" in
-            ""|..|/*|../*|*/..|*/../*|_numan|_numan/*|./_numan|./_numan/*)
+            ""|..|/*|../*|*/..|*/../*|_numan|_numan/*)
               echo "error: registry_checkout must stay inside the workspace and outside _numan" >&2
               exit 1
               ;;
@@ -230,6 +235,12 @@ jobs:
         with:
           path: ${{ env.PROOF_REGISTRY_CHECKOUT }}
           persist-credentials: false
+      - name: Record registry revision
+        id: registry_revision
+        if: env.PROOF_REGISTRY_REPOSITORY != ''
+        shell: bash
+        working-directory: ${{ env.PROOF_REGISTRY_CHECKOUT }}
+        run: echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
@@ -248,6 +259,7 @@ jobs:
             --commands "${PROOF_COMMANDS}" \
             --numan-version "${PROOF_NUMAN_VERSION}" \
             --numan-repo "${PROOF_NUMAN_REPO}" \
+            --artifact-prefix "${PROOF_ARTIFACT_PREFIX}" \
             --index registry/index.json \
             --github-output "${GITHUB_OUTPUT}"
 
@@ -279,7 +291,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          normalized_checkout="${PROOF_REGISTRY_CHECKOUT//\\//}"
+          normalized_checkout="$(printf '%s' "${PROOF_REGISTRY_CHECKOUT}" | tr '\\' '/')"
+          normalized_checkout="${normalized_checkout,,}"
+          while [[ "${normalized_checkout}" == ./* ]]; do normalized_checkout="${normalized_checkout#./}"; done
+          while [[ "${normalized_checkout}" == */ ]]; do normalized_checkout="${normalized_checkout%/}"; done
           if [[ "${normalized_checkout}" =~ ^[A-Za-z]: ]]; then
             echo "error: registry_checkout must be workspace-relative" >&2
             exit 1
@@ -289,7 +304,7 @@ jobs:
             exit 1
           fi
           case "${normalized_checkout}" in
-            ""|..|/*|../*|*/..|*/../*|_numan|_numan/*|./_numan|./_numan/*)
+            ""|..|/*|../*|*/..|*/../*|_numan|_numan/*)
               echo "error: registry_checkout must stay inside the workspace and outside _numan" >&2
               exit 1
               ;;
@@ -299,7 +314,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.PROOF_REGISTRY_REPOSITORY }}
-          ref: ${{ env.PROOF_REGISTRY_REF }}
+          ref: ${{ needs.plan.outputs.registry_sha }}
           path: ${{ env.PROOF_REGISTRY_CHECKOUT }}
           persist-credentials: false
       - name: Check out reusable workflow repository
@@ -540,11 +555,51 @@ jobs:
             fi
           }
           release_base="https://github.com/${NUMAN_REPO}/releases/download/v${NUMAN_VERSION}"
+          release_api="https://api.github.com/repos/${NUMAN_REPO}/releases/tags/v${NUMAN_VERSION}"
           sums="${RUNNER_TEMP}/numan-SHA256SUMS"
           signature="${RUNNER_TEMP}/numan-SHA256SUMS.sig"
-          curl -fsSL -o "${sums}" "${release_base}/SHA256SUMS"
-          curl -fsSL -o "${signature}" "${release_base}/SHA256SUMS.sig"
-          python - "${sums}" "${signature}" "${NUMAN_RELEASE_PUBLIC_KEY_B64}" <<'PY'
+          release_json="${RUNNER_TEMP}/numan-release.json"
+          release_status="$(curl -sS -o "${release_json}" -w '%{http_code}' \
+            -H 'Accept: application/vnd.github+json' \
+            -H 'X-GitHub-Api-Version: 2022-11-28' "${release_api}")"
+          has_release_assets=1
+          if [ "${release_status}" = 404 ]; then
+            has_release_assets=0
+          elif [ "${release_status}" != 200 ]; then
+            echo "GitHub release lookup failed with HTTP ${release_status}" >&2
+            exit 1
+          else
+            asset_count="$(python - "${release_json}" <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          release = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assets = release.get("assets")
+          if not isinstance(assets, list):
+              raise SystemExit("GitHub release response has no assets list")
+          print(len(assets))
+          PY
+          )"
+            if [ "${asset_count}" -eq 0 ]; then has_release_assets=0; fi
+          fi
+
+          build_from_source() {
+            echo "No Numan release assets for v${NUMAN_VERSION}; building from source"
+            git clone --depth 1 --branch "v${NUMAN_VERSION}" "https://github.com/${NUMAN_REPO}.git" "${RUNNER_TEMP}/numan-src"
+            cargo build --locked --manifest-path "${RUNNER_TEMP}/numan-src/Cargo.toml" --target-dir "${RUNNER_TEMP}/numan-build"
+            NUMAN_PATH="${RUNNER_TEMP}/numan-build/debug/numan"
+            test -x "${NUMAN_PATH}"
+            source="source-build"
+          }
+
+          source=""
+          asset_url=""
+          asset="numan-${NUMAN_VERSION}-${NUMAN_ASSET}.tar.gz"
+          if [ "${has_release_assets}" -eq 1 ]; then
+            curl -fsSL -o "${sums}" "${release_base}/SHA256SUMS"
+            curl -fsSL -o "${signature}" "${release_base}/SHA256SUMS.sig"
+            python - "${sums}" "${signature}" "${NUMAN_RELEASE_PUBLIC_KEY_B64}" <<'PY'
           import base64
           import pathlib
           import sys
@@ -558,30 +613,26 @@ jobs:
 
           Ed25519PublicKey.from_public_bytes(public_key).verify(signature, pathlib.Path(sums_path).read_bytes())
           PY
-          asset="numan-${NUMAN_VERSION}-${NUMAN_ASSET}.tar.gz"
-          source=""
-          asset_url=""
-          if grep -Fq "  ${asset}" "${sums}"; then
-            curl -fsSL -o "${RUNNER_TEMP}/${asset}" "${release_base}/${asset}"
-            expected="$(awk -v f="${asset}" '$2==f {print $1}' "${sums}")"
-            actual="$(hash_file "${RUNNER_TEMP}/${asset}")"
-            if [ "${actual}" != "${expected}" ]; then
-              echo "Numan archive SHA mismatch: expected ${expected}, got ${actual}" >&2
-              exit 1
+            if grep -Fq "  ${asset}" "${sums}"; then
+              curl -fsSL -o "${RUNNER_TEMP}/${asset}" "${release_base}/${asset}"
+              expected="$(awk -v f="${asset}" '$2==f {print $1}' "${sums}")"
+              actual="$(hash_file "${RUNNER_TEMP}/${asset}")"
+              if [ "${actual}" != "${expected}" ]; then
+                echo "Numan archive SHA mismatch: expected ${expected}, got ${actual}" >&2
+                exit 1
+              fi
+              mkdir -p "${RUNNER_TEMP}/numan"
+              tar -xzf "${RUNNER_TEMP}/${asset}" -C "${RUNNER_TEMP}/numan"
+              NUMAN_PATH="${RUNNER_TEMP}/numan/numan-${NUMAN_VERSION}-${NUMAN_ASSET}/numan"
+              test -x "${NUMAN_PATH}"
+              source="release-asset"
+              asset_url="${release_base}/${asset}"
+            else
+              echo "No Numan release asset for ${NUMAN_ASSET}; building v${NUMAN_VERSION} from source"
+              build_from_source
             fi
-            mkdir -p "${RUNNER_TEMP}/numan"
-            tar -xzf "${RUNNER_TEMP}/${asset}" -C "${RUNNER_TEMP}/numan"
-            NUMAN_PATH="${RUNNER_TEMP}/numan/numan-${NUMAN_VERSION}-${NUMAN_ASSET}/numan"
-            test -x "${NUMAN_PATH}"
-            source="release-asset"
-            asset_url="${release_base}/${asset}"
           else
-            echo "No Numan release asset for ${NUMAN_ASSET}; building v${NUMAN_VERSION} from source"
-            git clone --depth 1 --branch "v${NUMAN_VERSION}" "https://github.com/${NUMAN_REPO}.git" "${RUNNER_TEMP}/numan-src"
-            cargo build --locked --manifest-path "${RUNNER_TEMP}/numan-src/Cargo.toml" --target-dir "${RUNNER_TEMP}/numan-build"
-            NUMAN_PATH="${RUNNER_TEMP}/numan-build/debug/numan"
-            test -x "${NUMAN_PATH}"
-            source="source-build"
+            build_from_source
           fi
           {
             echo "NUMAN_SOURCE=${source}"
@@ -622,6 +673,11 @@ jobs:
           tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}/nu"
           NU_PATH="${RUNNER_TEMP}/nu/nu-${NU_VERSION}-${NU_ASSET}/nu"
           test -x "${NU_PATH}"
+          actual_version="$("${NU_PATH}" --version)"
+          if [ "${actual_version}" != "${NU_VERSION}" ]; then
+            echo "Expected Nushell ${NU_VERSION} from verified archive, found '${actual_version}'" >&2
+            exit 1
+          fi
           {
             echo "NU_PATH=${NU_PATH}"
             echo "NU_ARCHIVE_URL=${url}"
@@ -767,7 +823,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          normalized_checkout="${PROOF_REGISTRY_CHECKOUT//\\//}"
+          normalized_checkout="$(printf '%s' "${PROOF_REGISTRY_CHECKOUT}" | tr '\\' '/')"
+          normalized_checkout="${normalized_checkout,,}"
+          while [[ "${normalized_checkout}" == ./* ]]; do normalized_checkout="${normalized_checkout#./}"; done
+          while [[ "${normalized_checkout}" == */ ]]; do normalized_checkout="${normalized_checkout%/}"; done
           if [[ "${normalized_checkout}" =~ ^[A-Za-z]: ]]; then
             echo "error: registry_checkout must be workspace-relative" >&2
             exit 1
@@ -777,7 +836,7 @@ jobs:
             exit 1
           fi
           case "${normalized_checkout}" in
-            ""|..|/*|../*|*/..|*/../*|_numan|_numan/*|./_numan|./_numan/*)
+            ""|..|/*|../*|*/..|*/../*|_numan|_numan/*)
               echo "error: registry_checkout must stay inside the workspace and outside _numan" >&2
               exit 1
               ;;
@@ -787,7 +846,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.PROOF_REGISTRY_REPOSITORY }}
-          ref: ${{ env.PROOF_REGISTRY_REF }}
+          ref: ${{ needs.plan.outputs.registry_sha }}
           path: ${{ env.PROOF_REGISTRY_CHECKOUT }}
           persist-credentials: false
       - name: Check out reusable workflow repository
@@ -810,7 +869,7 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: ${{ env.PROOF_ARTIFACTS }}
-          pattern: ${{ env.PROOF_ARTIFACT_PREFIX }}-*
+          pattern: ${{ needs.plan.outputs.artifact_pattern }}
       - name: Validate downloaded proof artifacts
         shell: bash
         env:

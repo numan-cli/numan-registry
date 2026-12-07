@@ -21,6 +21,7 @@ import argparse
 from dataclasses import dataclass
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -38,6 +39,7 @@ from workflow_expressions import (
     eval_expression,
     resolve_map,
     resolve_text,
+    runtime_status_condition,
     step_condition,
 )
 
@@ -49,6 +51,36 @@ if os.name == "nt":
     _git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
     if _git_bash.exists():
         BASH = str(_git_bash)
+
+STEP_OUTPUT_RE = re.compile(
+    r"^\s*\$\{\{\s*steps\.([A-Za-z_][A-Za-z0-9_-]*)\.outputs\."
+    r"([A-Za-z_][A-Za-z0-9_-]*)(?:\s*\|\|\s*(?:'([^']*)'|\"([^\"]*)\"))?"
+    r"\s*\}\}\s*$"
+)
+
+
+@dataclass(frozen=True)
+class StepOutputRef:
+    step_id: str
+    output: str
+    fallback: str
+
+    @property
+    def shell_variable(self) -> str:
+        return f"WORKFLOW_OUTPUT_{self.step_id}_{self.output}".upper().replace("-", "_")
+
+
+def _step_output_ref(value: object) -> StepOutputRef | None:
+    if not isinstance(value, str):
+        return None
+    match = STEP_OUTPUT_RE.fullmatch(value)
+    if match is None:
+        return None
+    return StepOutputRef(
+        step_id=match.group(1),
+        output=match.group(2),
+        fallback=match.group(3) if match.group(3) is not None else (match.group(4) or ""),
+    )
 
 def mapping_value(node, key):
     """Return a mapping node's value for ``key``, or ``None``."""
@@ -105,6 +137,7 @@ def workflow_steps(data, root, job_name, text):
         result.append(
             {
                 "step": step,
+                "index": index,
                 "line": line,
                 "line_text": source_line(text, line),
             }
@@ -127,7 +160,7 @@ def _base_context(inputs: dict[str, str]) -> dict:
         "needs": {},
         "matrix": {},
         "env": {},
-        "runner": {"os": "Linux"},
+        "runner": {"os": "Linux", "temp": "/tmp/runner-temp"},
     }
 
 
@@ -208,16 +241,22 @@ def _registry_tree_for_plan(repo_root: Path, inputs: dict[str, str]) -> Path:
 
 
 def _isolated_step_command(
-    commands: list[str], environment: dict[str, str], working_directory: str = "/work"
+    commands: list[str],
+    environment: dict[str, str],
+    working_directory: str = "/work",
+    runtime_environment: dict[str, StepOutputRef] | None = None,
 ) -> str:
     """Run one Actions step in a fresh strict Bash process."""
     process_lines = ["set -euo pipefail"]
     if working_directory:
         process_lines.append(f"cd {shlex.quote(working_directory)}")
-    process_lines.extend(
-        f"export {key}={shlex.quote(str(value))}"
-        for key, value in environment.items()
-    )
+    runtime_environment = runtime_environment or {}
+    for key, value in environment.items():
+        if key in runtime_environment:
+            variable = runtime_environment[key].shell_variable
+            process_lines.append(f'export {key}="${{{variable}:-}}"')
+        else:
+            process_lines.append(f"export {key}={shlex.quote(str(value))}")
     process_lines.extend(commands)
     return "bash -euo pipefail -c " + shlex.quote("\n".join(process_lines))
 
@@ -237,6 +276,7 @@ def _read_plan_outputs(output: Path) -> dict:
         "matrix",
         "numan_version",
         "numan_repo",
+        "artifact_pattern",
     )
     missing = [key for key in required if key not in outputs]
     if missing:
@@ -323,13 +363,20 @@ def _resolve_emitted_step(item: dict, context: EmittedStepContext):
     step = item["step"]
     step_ctx = dict(context.job_context)
     step_ctx["env"] = {**context.job_context["env"], **context.job_env}
-    step_ctx["env"].update(
-        {
-            key: resolve_text(value, step_ctx)
-            for key, value in (step.get("env", {}) or {}).items()
-        }
-    )
+    step_env = {}
+    runtime_env = {}
+    for key, value in (step.get("env", {}) or {}).items():
+        output_ref = _step_output_ref(value)
+        if output_ref is None:
+            step_env[key] = resolve_text(value, step_ctx)
+        else:
+            runtime_env[key] = output_ref
+    step_ctx["env"].update(step_env)
+    status_condition = runtime_status_condition(str(step.get("if", "")))
     enabled, always = step_condition(step, step_ctx)
+    if status_condition is not None:
+        enabled = True
+        always = status_condition == "failure"
     if not enabled:
         return None
 
@@ -340,6 +387,9 @@ def _resolve_emitted_step(item: dict, context: EmittedStepContext):
 
     return {
         "always": always,
+        "status_condition": status_condition,
+        "step_id": step.get("id") or f"step-{item['index']}",
+        "runtime_env": runtime_env,
         "source": source,
         "manifest": {
             "job": context.job_label,
@@ -352,7 +402,8 @@ def _resolve_emitted_step(item: dict, context: EmittedStepContext):
         },
         "command": _isolated_step_command(
             commands,
-            {**context.job_env, **resolve_map(step.get("env", {}), step_ctx)},
+            {**context.job_env, **step_env, **runtime_env},
+            runtime_environment=runtime_env,
         ),
     }
 
@@ -361,17 +412,58 @@ def _append_emitted_step(
     script_lines: list[str], manifest: list[dict], emitted: dict
 ) -> None:
     manifest.append(emitted["manifest"])
+    step_id = emitted["step_id"]
+    if re.fullmatch(r"[A-Za-z0-9_-]+", step_id) is None:
+        raise ValueError(f"unsupported workflow step id: {step_id!r}")
+    output_path = f"/tmp/github-output-${{CURRENT_JOB}}-{step_id}"
     script_lines.extend(
         [
             "",
             f"# source: {emitted['source']}",
+            f'export GITHUB_OUTPUT="{output_path}"',
+            ': > "$GITHUB_OUTPUT"',
             "STEP_ALWAYS=1" if emitted["always"] else "STEP_ALWAYS=0",
             "STEP_RC=0",
             'if [ "${JOB_FAILED}" -eq 0 ] || [ "${STEP_ALWAYS}" -eq 1 ]; then',
-            f"  {emitted['command']} || STEP_RC=$?",
+        ]
+    )
+    for ref in emitted["runtime_env"].values():
+        variable = ref.shell_variable
+        script_lines.extend(
+            [
+                f"  if workflow_output {shlex.quote(ref.step_id)} "
+                f"{shlex.quote(ref.output)} {shlex.quote(ref.fallback)} {variable}; then",
+                f"    export {variable}",
+                "  else",
+                "    STEP_RC=$?",
+                "  fi",
+            ]
+        )
+    script_lines.append('  if [ "${STEP_RC}" -eq 0 ]; then')
+    if emitted["status_condition"] == "failure":
+        script_lines.extend(
+            [
+                '    if [ "${JOB_FAILED}" -eq 1 ]; then',
+                f"      {emitted['command']} || STEP_RC=$?",
+                "    fi",
+            ]
+        )
+    elif emitted["status_condition"] == "success":
+        script_lines.extend(
+            [
+                '    if [ "${JOB_FAILED}" -eq 0 ]; then',
+                f"      {emitted['command']} || STEP_RC=$?",
+                "    fi",
+            ]
+        )
+    else:
+        script_lines.append(f"    {emitted['command']} || STEP_RC=$?")
+    script_lines.extend(
+        [
+            "  fi",
             "fi",
             'if [ "${STEP_RC}" -ne 0 ]; then JOB_FAILED=1; fi',
-            'if [ -s "${GITHUB_ENV:-/dev/null}" ]; then set -a; . "${GITHUB_ENV}"; set +a; fi',
+            'if ! load_github_env; then JOB_FAILED=1; fi',
         ]
     )
 
@@ -387,7 +479,7 @@ def _append_job_steps(
         "needs": {"plan": {"outputs": context.plan_outputs}},
         "matrix": context.matrix_entry,
         "env": {},
-        "runner": {"os": "Linux"},
+        "runner": {"os": "Linux", "temp": "/tmp/runner-temp"},
     }
     job_ctx["env"] = resolve_map(context.reusable.get("env", {}), job_ctx)
     job_env = {**job_ctx["env"], **resolve_map(job.get("env", {}), job_ctx)}
@@ -395,9 +487,8 @@ def _append_job_steps(
         [
             "",
             f"# job: {context.job_label}",
+            f"CURRENT_JOB={shlex.quote(context.job_label)}",
             "JOB_FAILED=0",
-            f"export GITHUB_OUTPUT=/tmp/github-output-{context.job_label}",
-            ': > "$GITHUB_OUTPUT"',
             f"export GITHUB_ENV=/tmp/github-env-{context.job_label}",
             ': > "$GITHUB_ENV"',
             f"export GITHUB_STEP_SUMMARY=/tmp/github-summary-{context.job_label}",
@@ -405,7 +496,7 @@ def _append_job_steps(
         ]
     )
     script_lines.extend(
-        f"export {key}={json.dumps(str(value))}" for key, value in job_env.items()
+        f"export {key}={shlex.quote(str(value))}" for key, value in job_env.items()
     )
     resolution_context = EmittedStepContext(
         workflow_root=context.workflow_root,
@@ -433,6 +524,45 @@ def _initial_script_lines() -> list[str]:
         "# Generated from workflow YAML; do not edit.",
         "mkdir -p /out/artifacts /tmp/runner-temp",
         "export RUNNER_TEMP=/tmp/runner-temp",
+        "workflow_output() {",
+        '  local step_id="$1" output_name="$2" fallback="$3" target="$4"',
+        '  local path="/tmp/github-output-${CURRENT_JOB}-${step_id}" line found=0 value=""',
+        '  if [ -f "${path}" ]; then',
+        '    while IFS= read -r line || [ -n "${line}" ]; do',
+        '      if [[ "${line}" == "${output_name}="* ]]; then',
+        '        value="${line#*=}"',
+        '        found=1',
+        '      elif [[ "${line}" == "${output_name}<<"* ]]; then',
+        '        echo "unsupported multiline GITHUB_OUTPUT value: ${output_name}" >&2',
+        '        return 1',
+        '      fi',
+        '    done < "${path}"',
+        '  fi',
+        '  if [ "${found}" -eq 0 ] || [ -z "${value}" ]; then value="${fallback}"; fi',
+        '  export "${target}=${value}"',
+        "}",
+        "load_github_env() {",
+        '  local line key value',
+        '  [ -s "${GITHUB_ENV:-/dev/null}" ] || return 0',
+        '  while IFS= read -r line || [ -n "${line}" ]; do',
+        '    if [[ "${line}" != *=* && "${line}" == *"<<"* ]]; then',
+        '      echo "unsupported multiline GITHUB_ENV entry" >&2',
+        '      return 1',
+        '    fi',
+        '    if [[ "${line}" != *=* ]]; then',
+        '      echo "malformed GITHUB_ENV assignment" >&2',
+        '      return 1',
+        '    fi',
+        '    key="${line%%=*}"',
+        '    value="${line#*=}"',
+        '    if [[ ! "${key}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then',
+        '      echo "invalid GITHUB_ENV variable name: ${key}" >&2',
+        '      return 1',
+        '    fi',
+        '    export "${key}=${value}"',
+        '  done < "${GITHUB_ENV}"',
+        '  : > "${GITHUB_ENV}"',
+        "}",
         "for tool in python python3 pip pip3 curl git xz cargo rustc uv; do",
         "  if command -v \"$tool\" >/dev/null 2>&1; then",
         "    echo \"unexpected preinstalled tool: $tool\" >&2",
@@ -460,6 +590,16 @@ def emit_job(workflow_root: Path, repo_root: Path, job_name: str):
 
     plan_root = _registry_tree_for_plan(repo_root, inputs)
     plan_outputs, _ = run_plan_scaffold(reusable, inputs, plan_root, reusable_path)
+    registry_revision = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=plan_root,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    plan_outputs["registry_sha"] = (
+        registry_revision.stdout.strip() if registry_revision.returncode == 0 else ""
+    )
     matrix = plan_outputs["matrix_value"]["include"]
     if len(matrix) != 1:
         raise RuntimeError(f"expected one matrix target, got {matrix}")
