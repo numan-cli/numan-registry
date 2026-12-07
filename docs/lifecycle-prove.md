@@ -173,55 +173,10 @@ the same immutable ref for the `uses:` reference and `registry_ref`, as shown
 above. Same-repository callers can leave all three inputs at their defaults and
 continue using the local wrapper.
 
-### Platform-proof coverage audit
+### Platform-proof coverage audit (planned)
 
-[`platform-coverage-audit.yml`](../.github/workflows/platform-coverage-audit.yml)
-runs when `registry/index.json` changes on a pull request or lands on `main`.
-The job deliberately checks out only the head commit, then
-`scripts/resolve_coverage_base.py` fetches the exact pull-request base SHA (or
-the pushed commit's parent). Fork pull requests use the base repository's SHA;
-if the runner rejects an exact-SHA fetch, the resolver falls back to a read-only
-GitHub contents API request. `workflow_dispatch` can compare against an
-explicit ref. If the base commit has no index—including the first commit that
-introduces
-`registry/index.json`—the resolver sets `base_missing=true` and the audit
-reports every current target as new instead of failing or claiming zero
-drift. It then classifies every published binary target as covered, missing,
-yanked, or unmapped. A target is covered only when a proof for that exact
-platform has a passing result, a non-empty lifecycle command list, and a Nu
-version satisfying the version's claimed `nu_version` range. This is the same
-proof standard used by production signing; `verified_with` and another
-platform's proof are not substitutes.
-
-The job appends a target-level report to the GitHub step summary and uploads
-`platform-coverage.json` and `platform-coverage.md`. It is report-only: it does
-not sign, publish, or mutate the registry. To run the same audit locally with a
-materialized base index:
-
-```bash
-python scripts/audit_platform_coverage.py \
-  --index registry/index.json \
-  --base-index /path/to/base-index.json \
-  --report-json /tmp/platform-coverage.json \
-  --report-md /tmp/platform-coverage.md
-```
-
-For a first-commit or otherwise missing base index, use `--base-missing`; it
-reports every current target as added rather than silently producing a
-current-only snapshot:
-
-```bash
-python scripts/audit_platform_coverage.py \
-  --index registry/index.json \
-  --base-missing \
-  --report-json /tmp/platform-coverage.json \
-  --report-md /tmp/platform-coverage.md
-```
-
-`--fail-on-regression` is available for callers that want a covered target
-becoming missing, yanked, or removed to fail the command. The workflow does
-not enable it by default, so drift is reported without silently turning an
-intentional catalog change into a blocked merge.
+A report-only audit of published platform-proof coverage is planned. Its
+workflow and local audit scripts are not available yet.
 
 ### Pinned Linux reproducibility
 
@@ -379,17 +334,14 @@ for Nu 0.114.1.
 `evidence_tier: provisional` before production signing, so they cannot claim a
 lifecycle pass.
 
-The three remaining 2026-11-11 failures were marked `yanked` in
-`registry/index.json` after their failed proof records and concrete deferral
-reasons established that no supported Numan/Nu host could activate them. The
-provisional evidence tier is retained as history; `yanked` is the terminal
-availability signal. `nu_plugin_net` and `nu_plugin_dns` were restored to
+The three remaining 2026-11-11 failures remain `evidence_tier: provisional` in
+`registry/index.json`, with their failed proof records and concrete deferral
+reasons. `nu_plugin_net` and `nu_plugin_dns` were restored to
 `evidence_tier: proven` after their Linux x86_64 proofs passed. The triage
 record is in
 [`evidence/2026-11-11-lifecycle/triage.json`](evidence/2026-11-11-lifecycle/triage.json).
-`scripts/materialize_candidate.py` excludes both provisional and yanked
-versions, so they cannot claim a production lifecycle pass and do not block
-signing. The earlier
+`scripts/materialize_candidate.py` excludes provisional versions, so they
+cannot claim a production lifecycle pass and do not block signing. The earlier
 `dead10ck/nu_plugin_dns@4.0.11` candidate remains in
 `registry/provisional.json`. Staging combines both catalogs using
 `scripts/prepare-staging.py`; its ephemeral signature does not grant production
@@ -404,8 +356,8 @@ python3 scripts/lifecycle-prove.py --package owner/name \
 
 After a candidate earns real lifecycle evidence, move that exact version into
 `registry/index.json`, record `verified_with`, set `evidence_tier` to `proven`,
-remove its deferral and any `yanked` marker, and remove it from the provisional
-catalog. The staging merge rejects an attempt to overwrite
+remove its deferral, and remove it from the provisional catalog. The staging
+merge rejects an attempt to overwrite
 a version already in production. Keep package identity, immutable source, and
 artifact hashes intact; changed payloads require a new version and intake.
 
