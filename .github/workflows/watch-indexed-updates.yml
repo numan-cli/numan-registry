@@ -495,6 +495,7 @@ jobs:
     timeout-minutes: 60
     outputs:
       proven: ${{ steps.prove.outputs.proven }}
+      proofs: ${{ steps.prove.outputs.proofs }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -545,21 +546,34 @@ jobs:
         id: prove
         env:
           PREPARED: ${{ needs.prepare-upstream.outputs.prepared }}
+          TARGET_NU: ${{ needs.detect.outputs.target_nu }}
+          PROOF_ARCH: ${{ runner.arch }}
         run: |
           set -euo pipefail
           CANDIDATE="${RUNNER_TEMP}/upstream/candidate.json"
+          PROOFS="${RUNNER_TEMP}/upstream/proofs-linux.json"
+          printf '[]\n' > "$PROOFS"
           IFS=',' read -r -a PKGS <<< "$PREPARED"
           PROVEN=""
           for pkg in "${PKGS[@]}"; do
             [ -n "$pkg" ] || continue
-            if python scripts/lifecycle-prove.py --package "$pkg" --candidate-index "$CANDIDATE" --numan "$(command -v numan)" --nu "$(command -v nu)"; then
+            safe_pkg="${pkg//\//-}"
+            spec_file="${RUNNER_TEMP}/upstream/specs/${safe_pkg}.json"
+            version="$(python scripts/watch_lifecycle_proofs.py version --spec "$spec_file" --package "$pkg")"
+            if python scripts/lifecycle-prove.py --package "$pkg" --package-version "$version" --candidate-index "$CANDIDATE" --numan "$(command -v numan)" --nu "$(command -v nu)"; then
               PROVEN="${PROVEN}${PROVEN:+,}${pkg}"
+              python scripts/watch_lifecycle_proofs.py record \
+                --spec "$spec_file" --package "$pkg" --os linux --arch "$PROOF_ARCH" \
+                --nu-version "$TARGET_NU" \
+                --evidence-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+                --records "$PROOFS"
               echo "PROVED $pkg"
             else
               echo "PROOF FAILED $pkg (stays for human review)"
             fi
           done
           echo "proven=${PROVEN}" >> "$GITHUB_OUTPUT"
+          echo "proofs=$(cat "$PROOFS")" >> "$GITHUB_OUTPUT"
 
   prove-upstream-windows:
     name: Prove upstream releases on Windows
@@ -569,6 +583,7 @@ jobs:
     timeout-minutes: 60
     outputs:
       proven: ${{ steps.prove.outputs.proven }}
+      proofs: ${{ steps.prove.outputs.proofs }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -623,17 +638,31 @@ jobs:
         shell: pwsh
         env:
           PREPARED: ${{ needs.prepare-upstream.outputs.prepared }}
+          TARGET_NU: ${{ needs.detect.outputs.target_nu }}
+          PROOF_ARCH: ${{ runner.arch }}
         run: |
           $ErrorActionPreference = "Continue"
           $candidate = "${{ runner.temp }}\upstream\candidate.json"
+          $proofsPath = "${{ runner.temp }}\upstream\proofs-windows.json"
+          Set-Content -Path $proofsPath -Value "[]" -NoNewline -Encoding utf8
           $pkgs = @($env:PREPARED -split "," | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
           $proven = @()
           foreach ($pkg in $pkgs) {
-            & python scripts/lifecycle-prove.py --package $pkg --candidate-index $candidate --numan (Get-Command numan).Source --nu (Get-Command nu).Source
-            if ($LASTEXITCODE -eq 0) { $proven += $pkg; Write-Host "PROVED $pkg" }
-            else { Write-Host "PROOF FAILED $pkg (stays for human review)" }
+            $safePkg = $pkg.Replace("/", "-")
+            $specFile = Join-Path "${{ runner.temp }}\upstream\specs" "$safePkg.json"
+            $version = & python scripts/watch_lifecycle_proofs.py version --spec $specFile --package $pkg
+            if ($LASTEXITCODE -ne 0) { throw "Could not read exact candidate version for $pkg" }
+            & python scripts/lifecycle-prove.py --package $pkg --package-version $version --candidate-index $candidate --numan (Get-Command numan).Source --nu (Get-Command nu).Source
+            if ($LASTEXITCODE -eq 0) {
+              $proven += $pkg
+              & python scripts/watch_lifecycle_proofs.py record --spec $specFile --package $pkg --os windows --arch $env:PROOF_ARCH --nu-version $env:TARGET_NU --evidence-url "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID" --records $proofsPath
+              if ($LASTEXITCODE -ne 0) { throw "Could not record Windows proof for $pkg" }
+              Write-Host "PROVED $pkg"
+            } else { Write-Host "PROOF FAILED $pkg (stays for human review)" }
           }
           Add-Content -Path $env:GITHUB_OUTPUT -Value ("proven=" + ($proven -join ","))
+          $proofsJson = (Get-Content $proofsPath -Raw).Trim()
+          Add-Content -Path $env:GITHUB_OUTPUT -Value ("proofs=" + $proofsJson)
           exit 0
 
   open-upstream-prs:
@@ -676,6 +705,8 @@ jobs:
           TARGET_NU: ${{ needs.detect.outputs.target_nu }}
           LINUX: ${{ needs.prove-upstream-linux.outputs.proven }}
           WINDOWS: ${{ needs.prove-upstream-windows.outputs.proven }}
+          LINUX_PROOFS: ${{ needs.prove-upstream-linux.outputs.proofs }}
+          WINDOWS_PROOFS: ${{ needs.prove-upstream-windows.outputs.proofs }}
         run: |
           set -euo pipefail
           if [ -z "${WATCH_PAT_SET}" ]; then
@@ -707,7 +738,9 @@ jobs:
               echo "Deleting stale remote branch $BRANCH"
               git push origin --delete "$BRANCH" || true
             fi
-            python -c 'import json,os,sys;p=sys.argv[1];d=json.load(open(p));s=d.get("spec",d);s["verified_with"]=[os.environ["TARGET_NU"]];json.dump(d,open(p,"w"),indent=2)' "$spec_file"
+            python scripts/watch_lifecycle_proofs.py attach \
+              --spec "$spec_file" --package "$pkg" --nu-version "$TARGET_NU" \
+              --linux-proofs "$LINUX_PROOFS" --windows-proofs "$WINDOWS_PROOFS"
             git checkout main
             git reset --hard origin/main
             git clean -fd
