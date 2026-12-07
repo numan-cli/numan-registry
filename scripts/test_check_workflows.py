@@ -200,7 +200,7 @@ class PlatformCoverageAuditWorkflowTests(unittest.TestCase):
     def test_workflow_checks_out_shallow_and_resolves_an_explicit_base(self):
         doc = check_workflows.load_workflow(self.path.read_text(encoding="utf-8"))
         checkout = doc["jobs"]["audit"]["steps"][0]
-        self.assertEqual(checkout["with"]["fetch-depth"], 1)
+        self.assertEqual(checkout["with"]["fetch-depth"], 2)
         resolve_step = doc["jobs"]["audit"]["steps"][2]
         self.assertEqual(
             resolve_step["run"],
