@@ -37,7 +37,9 @@ class WorkflowSafetyTests(unittest.TestCase):
     def test_privileged_agent_workflows_use_trusted_dispatch_paths(self):
         opencode = (WORKFLOWS / "opencode.yml").read_text(encoding="utf-8")
         self.assertNotRegex(opencode, r"(?m)^  issue_comment:")
+        self.assertNotRegex(opencode, r"(?m)^  pull_request_target:")
         self.assertIn("pull_request_review_comment:", opencode)
+        self.assertIn("opencode-version: 1.19.6", opencode)
         self.assertIn(
             'contains(fromJSON(\'["OWNER", "MEMBER", "COLLABORATOR"]\')', opencode
         )
@@ -45,6 +47,7 @@ class WorkflowSafetyTests(unittest.TestCase):
 
         refactoring = (WORKFLOWS / "refactoring-agent.yml").read_text(encoding="utf-8")
         self.assertNotRegex(refactoring, r"(?m)^  issue_comment:")
+        self.assertNotRegex(refactoring, r"(?m)^  pull_request_target:")
         self.assertIn("workflow_dispatch:", refactoring)
         self.assertNotIn("github.event.comment", refactoring)
 
@@ -151,7 +154,7 @@ class WorkflowSafetyTests(unittest.TestCase):
         publish = job_block(text, "sign-and-publish")
         source_validation = (
             "python scripts/validate.py --index registry/index.json --schema "
-            "schemas/index-v1.json --skip-signature --skip-artifacts"
+            "schemas/index-v1.json --skip-signature --skip-artifacts --skip-lifecycle-evidence"
         )
         candidate_validation = (
             "python scripts/validate.py --index registry/index.json --schema "
@@ -171,6 +174,7 @@ class WorkflowSafetyTests(unittest.TestCase):
             validate.index('cp "${RUNNER_TEMP}/materialized-index.json"'),
             candidate_validation_position,
         )
+        self.assertNotIn("--skip-lifecycle-evidence", candidate_validation)
         self.assertLess(publish.index("materialize_candidate.py"), publish.index("ci-sign.py"))
         self.assertLess(
             publish.index('cp "${RUNNER_TEMP}/materialized-index.json"'),
@@ -178,6 +182,19 @@ class WorkflowSafetyTests(unittest.TestCase):
         )
         self.assertIn("branches: [main]", text)
         self.assertIn("- 'registry/index.json'", text)
+
+    def test_staging_validates_both_sources_before_filtering(self):
+        text = (WORKFLOWS / "staging.yml").read_text(encoding="utf-8")
+        validate = job_block(text, "validate", "publish")
+        source_check = "--schema schemas/index-v1.json --skip-signature --skip-artifacts --skip-lifecycle-evidence"
+        self.assertIn(f"--index registry/index.json {source_check}", validate)
+        self.assertIn(f"--index registry/provisional.json {source_check}", validate)
+        self.assertLess(validate.index("validate.py --index registry/index.json"), validate.index("prepare-staging.py"))
+        self.assertLess(validate.index("validate.py --index registry/provisional.json"), validate.index("prepare-staging.py"))
+
+    def test_opencode_review_pins_compatible_cli_version(self):
+        text = (WORKFLOWS / "opencode-review.yml").read_text(encoding="utf-8")
+        self.assertIn("opencode-version: 1.19.6", text)
 
 
 if __name__ == "__main__":

@@ -482,11 +482,11 @@ def validate_against_schema(index):
         import jsonschema
     except ImportError:
         print(
-            "WARN: 'jsonschema' not installed, skipping schema validation. "
+            "FAIL: 'jsonschema' is required before writing registry/index.json. "
             "Install with: pip install jsonschema",
             file=sys.stderr,
         )
-        return
+        sys.exit(1)
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     jsonschema.validate(index, schema)
     print("OK: resulting index validates against schemas/index-v1.json")

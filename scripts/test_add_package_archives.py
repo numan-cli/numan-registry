@@ -618,6 +618,34 @@ class MainTests(unittest.TestCase):
             (validated_index,), _ = validate_against_schema.call_args
             self.assertEqual(validated_index["packages"], written["packages"])
 
+    def test_write_fails_closed_without_jsonschema_and_preserves_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = self._spec_dict()
+            spec["yanked"] = None
+            spec_path = Path(tmp) / "spec.json"
+            spec_path.write_text(json.dumps(spec), encoding="utf-8")
+            index_path = Path(tmp) / "index.json"
+            original = b'{"schema_version":1,"updated_at":"x","packages":[]}\n'
+            index_path.write_bytes(original)
+            argv = [
+                "add-package.py", "--spec", str(spec_path),
+                "--write", "--index", str(index_path),
+            ]
+            stderr = io.StringIO()
+            with (
+                mock.patch.object(self.mod.sys, "argv", argv),
+                mock.patch.object(
+                    self.mod, "build_artifact", return_value={"kind": "archive", "url": "x", "sha256": "y"}
+                ),
+                mock.patch.dict(sys.modules, {"jsonschema": None}),
+                contextlib.redirect_stderr(stderr),
+            ):
+                with self.assertRaises(SystemExit) as raised:
+                    self.mod.main()
+            self.assertEqual(raised.exception.code, 1)
+            self.assertIn("jsonschema' is required", stderr.getvalue())
+            self.assertEqual(index_path.read_bytes(), original)
+
 
 if __name__ == "__main__":
     unittest.main()

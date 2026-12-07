@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import copy
 import importlib.util
 import json
 import jsonschema
@@ -22,6 +23,8 @@ SCRIPT = Path(__file__).resolve().parent / "validate.py"
 ROOT = SCRIPT.parent.parent
 if str(SCRIPT.parent) not in sys.path:
     sys.path.insert(0, str(SCRIPT.parent))
+
+import materialize_candidate
 
 
 def load_validate():
@@ -283,6 +286,59 @@ class ValidateMainHelperTests(unittest.TestCase):
             lifecycle_errors.assert_not_called()
             self.assertEqual(code, 1)
 
+    def test_prefilter_schema_check_allows_provisional_source_then_candidate_is_strict(self):
+        production = json.loads((ROOT / "registry" / "index.json").read_text(encoding="utf-8"))
+        provisional = json.loads((ROOT / "registry" / "provisional.json").read_text(encoding="utf-8"))
+        production_ids = {
+            (package["id"]["owner"], package["id"]["name"])
+            for package in production["packages"]
+        }
+        provisional_package = next(
+            package
+            for package in provisional["packages"]
+            if (package["id"]["owner"], package["id"]["name"]) not in production_ids
+            and any(
+                "verified_with" not in version and "yanked" not in version
+                for version in package["versions"]
+            )
+        )
+        source = copy.deepcopy(production)
+        source["packages"].append(copy.deepcopy(provisional_package))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source_path = Path(tmp) / "source.json"
+            candidate_path = Path(tmp) / "candidate.json"
+            source_path.write_text(json.dumps(source), encoding="utf-8")
+            common = [
+                "--schema", str(ROOT / "schemas" / "index-v1.json"),
+                "--skip-signature", "--skip-artifacts",
+            ]
+            source_output = StringIO()
+            with redirect_stdout(source_output):
+                self.assertEqual(
+                    self.validate.main([
+                        "--index", str(source_path), *common, "--skip-lifecycle-evidence",
+                    ]),
+                    0,
+                    source_output.getvalue(),
+                )
+            strict_output = StringIO()
+            with redirect_stdout(strict_output):
+                self.assertEqual(
+                    self.validate.main(["--index", str(source_path), *common]), 1
+                )
+            self.assertIn("verified_with must contain at least one exact Nu version", strict_output.getvalue())
+
+            candidate, _ = materialize_candidate.materialize_candidate(source)
+            candidate_path.write_text(json.dumps(candidate), encoding="utf-8")
+            candidate_output = StringIO()
+            with redirect_stdout(candidate_output):
+                self.assertEqual(
+                    self.validate.main(["--index", str(candidate_path), *common]),
+                    0,
+                    candidate_output.getvalue(),
+                )
+
 
 class CanonicalJsonAndKeyLoadTests(unittest.TestCase):
     @classmethod
@@ -511,6 +567,18 @@ class LifecycleEvidenceYankedTests(unittest.TestCase):
             self.validate.validate_schema(
                 index, str(ROOT / "schemas" / "index-v1.json")
             )
+        with tempfile.TemporaryDirectory() as tmp:
+            index_path = Path(tmp) / "index.json"
+            index_path.write_text(json.dumps(index), encoding="utf-8")
+            output = StringIO()
+            with redirect_stdout(output):
+                code = self.validate.main([
+                    "--index", str(index_path),
+                    "--schema", str(ROOT / "schemas" / "index-v1.json"),
+                    "--skip-signature", "--skip-artifacts", "--skip-lifecycle-evidence",
+                ])
+            self.assertEqual(code, 1)
+            self.assertIn("FAIL: schema validation:", output.getvalue())
 
     def test_yanked_version_without_evidence_is_terminal(self):
         index = {

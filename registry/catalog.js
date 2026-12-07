@@ -85,10 +85,15 @@
   }
 
   function canActivate(pkg, version) {
-    if (version.yanked) return false;
+    if (Object.prototype.hasOwnProperty.call(version, "yanked")) return false;
     return pkg.type === "plugin" || (pkg.type === "module" && (version.activation || {}).kind === "nu-module" &&
       !!(version.artifact || {}).entry && Object.keys(version.dependencies || {}).length === 0 &&
       [undefined, "module", "all"].indexOf((version.activation || {}).import) !== -1);
+  }
+
+  function matchesAvailableNu(version, nu) {
+    return !Object.prototype.hasOwnProperty.call(version, "yanked") &&
+      matchesNu(version.nu_version, nu) === true;
   }
 
   function filterPackages(packages, filters) {
@@ -97,7 +102,7 @@
       var version = latest(pkg);
       var search = [pkg.id.owner + "/" + pkg.id.name, pkg.type, pkg.description, (pkg.tags || []).join(" "), version.version, version.nu_version].join(" ").toLowerCase();
       return (!filters.type || pkg.type === filters.type) && (!query || search.indexOf(query) !== -1) &&
-        targetMatches(version, filters.target) && (!filters.only || !parseNu(filters.nu) || matchesNu(version.nu_version, filters.nu) === true);
+        targetMatches(version, filters.target) && (!filters.only || !parseNu(filters.nu) || matchesAvailableNu(version, filters.nu));
     });
   }
 
@@ -290,7 +295,7 @@
         html.push('<tr class="group"><td colspan="4"><button type="button" data-group="' + escapeHtml(pkg.type) + '" aria-expanded="' + !collapsed[pkg.type] + '">' + (collapsed[pkg.type] ? "Show " : "Hide ") + escapeHtml(LABELS[pkg.type] || pkg.type) + "</button></td></tr>");
       }
       if (collapsed[pkg.type]) return;
-      html.push('<tr class="pkg-row' + (valid && matchesNu(version.nu_version, f.nu) === true ? " is-match" : "") + '"><td class="pkg"><a href="' + escapeHtml(packageHash(id)) + '">' + escapeHtml(id) + '</a><div class="pkg-description">' + escapeHtml(pkg.description) + '</div></td><td class="type">' + escapeHtml(pkg.type) +
+      html.push('<tr class="pkg-row' + (valid && matchesAvailableNu(version, f.nu) ? " is-match" : "") + '"><td class="pkg"><a href="' + escapeHtml(packageHash(id)) + '">' + escapeHtml(id) + '</a><div class="pkg-description">' + escapeHtml(pkg.description) + '</div></td><td class="type">' + escapeHtml(pkg.type) +
         (version.yanked ? '<span class="target-summary">Yanked</span>' : (!canActivate(pkg, version) ? '<span class="target-summary">Install-only</span>' : "")) + '</td><td class="ver">' + escapeHtml(version.version || "Unavailable") + '</td><td class="nu"><code>' + escapeHtml(version.nu_version || "Unknown") + "</code>" + compatibility(version, f.nu) + '<span class="target-summary">' + escapeHtml(targetSummary(version)) + "</span>" + (coverageSummary ? '<span class="target-summary">' + escapeHtml(coverageSummary) + "</span>" : "") + "</td></tr>");
     });
     rows.innerHTML = html.join("");
@@ -298,7 +303,7 @@
     el("empty-state").hidden = !!visible.length;
     var count = packages.filter(function (p) { return p.type === "plugin"; }).length;
     status.textContent = "Showing " + visible.length + " of " + packages.length + " packages · " + count + " plugins · latest catalog versions" +
-      (parseNu(f.nu) ? " · " + visible.filter(function (p) { return matchesNu(latest(p).nu_version, f.nu) === true; }).length + " match Nu " + f.nu : "") +
+      (parseNu(f.nu) ? " · " + visible.filter(function (p) { return matchesAvailableNu(latest(p), f.nu); }).length + " match Nu " + f.nu : "") +
       (f.target ? " · includes untargeted archives; check upstream requirements" : "");
     Array.prototype.forEach.call(el("type-tabs").querySelectorAll("button"), function (button) { button.setAttribute("aria-pressed", button.dataset.type === activeType ? "true" : "false"); });
     renderDetail(false);

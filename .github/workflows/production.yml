@@ -36,7 +36,7 @@ jobs:
         run: |
           python scripts/scan_for_secrets.py
           python scripts/preflight.py
-          python scripts/validate.py --index registry/index.json --schema schemas/index-v1.json --skip-signature --skip-artifacts
+          python scripts/validate.py --index registry/index.json --schema schemas/index-v1.json --skip-signature --skip-artifacts --skip-lifecycle-evidence
           python scripts/materialize_candidate.py --index registry/index.json --out "${RUNNER_TEMP}/materialized-index.json"
           cp "${RUNNER_TEMP}/materialized-index.json" registry/index.json
           python scripts/validate.py --index registry/index.json --schema schemas/index-v1.json --skip-signature

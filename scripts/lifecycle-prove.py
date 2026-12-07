@@ -339,9 +339,18 @@ def candidate_version(candidate_index, package_id, package_version, probe):
         raise ValueError(f"package absent from candidate: {package_id}")
     if not package["versions"]:
         raise ValueError(f"candidate has no versions: {package_id}")
-    version = next((v for v in package["versions"] if v["version"] == package_version), None) if package_version else package["versions"][-1]
-    if version is None:
-        raise ValueError(f"version absent from candidate: {package_version}")
+    if package_version:
+        version = next((v for v in package["versions"] if v["version"] == package_version), None)
+        if version is None:
+            raise ValueError(f"version absent from candidate: {package_version}")
+        if "yanked" in version:
+            raise ValueError(f"requested version is withdrawn: {package_id}@{package_version}")
+    else:
+        version = next(
+            (v for v in reversed(package["versions"]) if "yanked" not in v), None
+        )
+        if version is None:
+            raise ValueError(f"candidate has no non-withdrawn versions: {package_id}")
     if not matches_nu_constraint(probe["version"], version["nu_version"]):
         raise ValueError(f"Nu {probe['version']} does not satisfy {version['nu_version']}")
     if package["type"] == "module":

@@ -96,6 +96,27 @@ test("search, type, target and Nu filters combine without hiding invalid-input r
   assert.equal(catalog.filterPackages([p], { ...filters, nu: "banana", only: true }).length, 1);
 });
 
+test("withdrawn versions are excluded from Nu-only matches", () => {
+  const withdrawn = {
+    id: { owner: "owner", name: "withdrawn" },
+    type: "module",
+    description: "archived module",
+    versions: [{ version: "1.0.0", nu_version: ">=0.113.0 <0.114.0", yanked: {} }],
+  };
+  const available = {
+    id: { owner: "owner", name: "available" },
+    type: "module",
+    description: "available module",
+    versions: [{ version: "1.0.0", nu_version: ">=0.113.0 <0.114.0" }],
+  };
+  const result = catalog.filterPackages([withdrawn, available], {
+    ...filters,
+    nu: "0.113.1",
+    only: true,
+  });
+  assert.deepEqual(result.map(pkg => pkg.id.name), ["available"]);
+});
+
 test("proof coverage groups results by OS and architecture", () => {
   const version = { proofs: [
     { os: "windows", arch: "x86_64", result: "passed" },
