@@ -42,6 +42,13 @@ def merge_catalogs(production: dict, provisional: dict) -> dict:
                 raise ValueError(f"candidate would overwrite an existing version: {ident}@{version['version']}")
             versions.add(version["version"])
             package["versions"].append(copy.deepcopy(version))
+    for package in merged["packages"]:
+        package["versions"] = [
+            version
+            for version in package["versions"]
+            if not (isinstance(version, dict) and "yanked" in version)
+        ]
+    merged["packages"] = [package for package in merged["packages"] if package["versions"]]
     return merged
 
 

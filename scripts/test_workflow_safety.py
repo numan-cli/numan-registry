@@ -34,6 +34,42 @@ def job_block(text: str, name: str, next_name: str | None = None) -> str:
 
 
 class WorkflowSafetyTests(unittest.TestCase):
+    def test_privileged_agent_workflows_use_trusted_dispatch_paths(self):
+        opencode = (WORKFLOWS / "opencode.yml").read_text(encoding="utf-8")
+        self.assertNotRegex(opencode, r"(?m)^  issue_comment:")
+        self.assertNotRegex(opencode, r"(?m)^  pull_request_target:")
+        self.assertIn("pull_request_review_comment:", opencode)
+        self.assertIn("opencode-version: 1.19.6", opencode)
+        self.assertIn(
+            'contains(fromJSON(\'["OWNER", "MEMBER", "COLLABORATOR"]\')', opencode
+        )
+        self.assertNotIn("CONTRIBUTOR", opencode)
+
+        refactoring = (WORKFLOWS / "refactoring-agent.yml").read_text(encoding="utf-8")
+        self.assertNotRegex(refactoring, r"(?m)^  issue_comment:")
+        self.assertNotRegex(refactoring, r"(?m)^  pull_request_target:")
+        self.assertIn("workflow_dispatch:", refactoring)
+        self.assertNotIn("github.event.comment", refactoring)
+
+    def test_lifecycle_prove_dispatch_input_is_validated_and_passed_as_data(self):
+        workflow = (WORKFLOWS / "lifecycle-prove-windows.yml").read_text(encoding="utf-8")
+        resolve = workflow.split("      - name: Resolve package list", 1)[1].split(
+            "      - name:", 1
+        )[0]
+        resolve_script = resolve.split("run: |", 1)[1]
+        self.assertIn("DISPATCH_PACKAGES: ${{ inputs.packages }}", resolve)
+        self.assertIn("$env:DISPATCH_PACKAGES", resolve_script)
+        self.assertIn("-notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'", resolve_script)
+        self.assertNotIn("${{ inputs.packages }}", resolve_script)
+
+        prove = workflow.split("      - name: Run lifecycle-prove for each package", 1)[1].split(
+            "      - name:", 1
+        )[0]
+        prove_script = prove.split("run: |", 1)[1]
+        self.assertIn("PACKAGES: ${{ steps.pkgs.outputs.packages }}", prove)
+        self.assertIn("$env:PACKAGES", prove_script)
+        self.assertNotIn("${{ steps.pkgs.outputs.packages }}", prove_script)
+
     def test_every_action_is_pinned_to_full_commit(self):
         """Verify that every GitHub Actions workflow action references a full commit SHA."""
         for name in ("repo-safety.yml", "staging.yml", "production.yml", "watch-indexed-updates.yml"):
@@ -112,17 +148,33 @@ class WorkflowSafetyTests(unittest.TestCase):
             text = (WORKFLOWS / name).read_text(encoding="utf-8")
             self.assertIn(f"ref: {sha}", text)
 
-    def test_production_materializes_candidate_before_validate_and_sign(self):
+    def test_production_validates_source_before_materializing_candidate(self):
         text = (WORKFLOWS / "production.yml").read_text(encoding="utf-8")
         validate = job_block(text, "validate", "sign-and-publish")
         publish = job_block(text, "sign-and-publish")
+        source_validation = (
+            "python scripts/validate.py --index registry/index.json --schema "
+            "schemas/index-v1.json --skip-signature --skip-artifacts --skip-lifecycle-evidence"
+        )
+        candidate_validation = (
+            "python scripts/validate.py --index registry/index.json --schema "
+            "schemas/index-v1.json --skip-signature"
+        )
         self.assertIn("materialize_candidate.py", validate)
         self.assertIn("materialize_candidate.py", publish)
-        self.assertLess(validate.index("materialize_candidate.py"), validate.index("validate.py"))
+        self.assertIn(source_validation, validate)
+        candidate_validation_position = validate.rindex(candidate_validation)
+        self.assertLess(
+            validate.index(source_validation), validate.index("materialize_candidate.py")
+        )
+        self.assertLess(
+            validate.index("materialize_candidate.py"), candidate_validation_position
+        )
         self.assertLess(
             validate.index('cp "${RUNNER_TEMP}/materialized-index.json"'),
-            validate.index("validate.py"),
+            candidate_validation_position,
         )
+        self.assertNotIn("--skip-lifecycle-evidence", candidate_validation)
         self.assertLess(publish.index("materialize_candidate.py"), publish.index("ci-sign.py"))
         self.assertLess(
             publish.index('cp "${RUNNER_TEMP}/materialized-index.json"'),
@@ -130,6 +182,19 @@ class WorkflowSafetyTests(unittest.TestCase):
         )
         self.assertIn("branches: [main]", text)
         self.assertIn("- 'registry/index.json'", text)
+
+    def test_staging_validates_both_sources_before_filtering(self):
+        text = (WORKFLOWS / "staging.yml").read_text(encoding="utf-8")
+        validate = job_block(text, "validate", "publish")
+        source_check = "--schema schemas/index-v1.json --skip-signature --skip-artifacts --skip-lifecycle-evidence"
+        self.assertIn(f"--index registry/index.json {source_check}", validate)
+        self.assertIn(f"--index registry/provisional.json {source_check}", validate)
+        self.assertLess(validate.index("validate.py --index registry/index.json"), validate.index("prepare-staging.py"))
+        self.assertLess(validate.index("validate.py --index registry/provisional.json"), validate.index("prepare-staging.py"))
+
+    def test_opencode_review_pins_compatible_cli_version(self):
+        text = (WORKFLOWS / "opencode-review.yml").read_text(encoding="utf-8")
+        self.assertIn("opencode-version: 1.19.6", text)
 
 
 if __name__ == "__main__":
