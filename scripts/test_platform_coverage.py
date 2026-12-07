@@ -253,20 +253,25 @@ class SnapshotTests(unittest.TestCase):
             "url": "https://example.invalid/pkg.zip",
             "targets": {WINDOWS_TRIPLE: {"url": "unused"}},
         }
-        snapshot = AUDIT.build_snapshot(
-            index(
-                package(
-                    version(
-                        artifact=archive,
-                        proofs=[proof(target="windows/x86_64", commands=["install"])],
-                    )
+        fixture = index(
+            package(
+                version(
+                    artifact=archive,
+                    proofs=[proof(target="windows/x86_64", commands=["install"])],
                 )
-            ),
-            "fixture",
+            )
         )
+        snapshot = AUDIT.build_snapshot(fixture, "fixture")
         self.assertEqual(len(snapshot["items"]), 1)
         self.assertEqual(snapshot["items"][0]["target"], "platform-independent")
         self.assertEqual(snapshot["items"][0]["state"], "covered")
+        self.assertEqual(snapshot["items"][0]["proof_platform"], "windows/x86_64")
+        base = index(
+            package(version(artifact=archive, proofs=[]))
+        )
+        markdown = AUDIT.render_markdown(AUDIT.build_report(fixture, base))
+        self.assertIn("| acme/pkg | 1.0.0 | platform-independent |", markdown)
+        self.assertIn("| windows/x86_64 |", markdown)
         self.assertEqual(snapshot["totals"]["published_targets"], 1)
 
 

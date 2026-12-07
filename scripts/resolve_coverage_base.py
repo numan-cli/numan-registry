@@ -11,6 +11,7 @@ index and performs no write requests; the API fallback is a content GET only.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -58,6 +59,9 @@ def _base_ref(event: str, pr_base: str, before: str, input_ref: str) -> str:
         return before if before and not _is_zero_sha(before) else ""
     if event == "workflow_dispatch":
         return input_ref.strip()
+    if event == "schedule":
+        parent = _git("rev-parse", "--verify", "--quiet", "HEAD^")
+        return parent.stdout.strip() if parent.returncode == 0 else ""
     return ""
 
 
@@ -123,6 +127,65 @@ def _read_index(
     return shown.stdout, None, False
 
 
+def _api_get(
+    url: str, token: str, accept: str
+) -> tuple[bytes | None, str | None, int | None]:
+    req = request.Request(
+        url,
+        headers={
+            "Accept": accept,
+            "Authorization": f"Bearer {token}",
+            "User-Agent": "numan-registry-coverage-audit",
+        },
+    )
+    try:
+        with request.urlopen(req, timeout=30) as response:
+            return response.read(), None, None
+    except error.HTTPError as exc:
+        return None, f"GitHub API returned HTTP {exc.code}", exc.code
+    except (error.URLError, TimeoutError, OSError) as exc:
+        return None, f"GitHub API request failed: {exc}", None
+
+
+def _api_resolve_commit(
+    base_ref: str, repository_api_url: str, token: str
+) -> tuple[str | None, str | None]:
+    encoded_ref = parse.quote(base_ref, safe="")
+    commit_url = f"{repository_api_url}/commits/{encoded_ref}"
+    commit_body, detail, status = _api_get(
+        commit_url, token, "application/vnd.github+json"
+    )
+    if commit_body is None and status == 404:
+        return None, f"GitHub API could not resolve base ref {base_ref!r} (HTTP 404)"
+    if commit_body is None:
+        return None, f"GitHub API base commit lookup failed: {detail}"
+    try:
+        commit_record = json.loads(commit_body)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        return None, f"GitHub API returned invalid commit data: {exc}"
+    commit = commit_record.get("sha") if isinstance(commit_record, dict) else None
+    if not isinstance(commit, str) or re.fullmatch(r"[0-9a-fA-F]{40}", commit) is None:
+        return None, "GitHub API commit response did not include a valid SHA"
+    return commit, None
+
+
+def _api_read_index(
+    commit: str, index_path: str, repository_api_url: str, token: str
+) -> tuple[str | None, str | None, bool]:
+    encoded_path = parse.quote(index_path, safe="/")
+    query = parse.urlencode({"ref": commit})
+    url = f"{repository_api_url}/contents/{encoded_path}?{query}"
+    contents, detail, status = _api_get(url, token, "application/vnd.github.raw")
+    if contents is None and status == 404:
+        return None, f"base index is absent from resolved commit {commit}", True
+    if contents is None:
+        return None, f"GitHub API contents lookup failed: {detail}", False
+    try:
+        return contents.decode("utf-8"), None, False
+    except UnicodeDecodeError as exc:
+        return None, f"GitHub API returned a non-UTF-8 index: {exc}", False
+
+
 def _api_fetch(
     base_ref: str, index_path: str
 ) -> tuple[str | None, str | None, bool]:
@@ -134,42 +197,34 @@ def _api_fetch(
             "GitHub API fallback is unavailable without a token/repository",
             False,
         )
-
-    api_url = _env("GITHUB_API_URL", DEFAULT_API_URL).rstrip("/")
-    encoded_path = parse.quote(index_path, safe="/")
-    query = parse.urlencode({"ref": base_ref})
-    url = f"{api_url}/repos/{repository}/contents/{encoded_path}?{query}"
-    req = request.Request(
-        url,
-        headers={
-            "Accept": "application/vnd.github.raw",
-            "Authorization": f"Bearer {token}",
-            "User-Agent": "numan-registry-coverage-audit",
-        },
+    repository_api_url = (
+        f"{_env('GITHUB_API_URL', DEFAULT_API_URL).rstrip('/')}/repos/{repository}"
     )
-    try:
-        with request.urlopen(req, timeout=30) as response:
-            return response.read().decode("utf-8"), None, False
-    except error.HTTPError as exc:
-        if exc.code == 404:
-            return None, "base index is absent from the base revision (HTTP 404)", True
-        return None, f"GitHub API returned HTTP {exc.code}", False
-    except (error.URLError, TimeoutError, OSError) as exc:
-        return None, f"GitHub API request failed: {exc}", False
+    commit, detail = _api_resolve_commit(base_ref, repository_api_url, token)
+    if commit is None:
+        return None, detail, False
+    return _api_read_index(commit, index_path, repository_api_url, token)
 
 
-def _materialize(base_ref: str, index_path: str, base_path: Path) -> str | None:
-    commit, commit_detail = _resolve_commit(base_ref)
-    if commit:
-        contents, read_detail, index_missing = _read_index(commit, index_path)
-        if contents is not None:
-            base_path.write_text(contents, encoding="utf-8", newline="\n")
-            return f"`{base_ref}` (`{commit[:12]}`)"
-        if index_missing:
-            _base_missing(read_detail)
-            return None
-        raise ResolveError(read_detail or f"cannot read {index_path} from base commit")
+def _materialize_from_commit(
+    base_ref: str, commit: str, index_path: str, base_path: Path
+) -> str | None:
+    contents, detail, missing = _read_index(commit, index_path)
+    if contents is not None:
+        base_path.write_text(contents, encoding="utf-8", newline="\n")
+        return f"`{base_ref}` (`{commit[:12]}`)"
+    if missing:
+        _base_missing(detail or f"base commit has no {index_path}")
+        return None
+    raise ResolveError(detail or f"cannot read {index_path} from base commit")
 
+
+def _materialize_from_api(
+    base_ref: str,
+    index_path: str,
+    base_path: Path,
+    commit_detail: str,
+) -> str | None:
     contents, api_detail, index_missing = _api_fetch(base_ref, index_path)
     if contents is not None:
         base_path.write_text(contents, encoding="utf-8", newline="\n")
@@ -181,6 +236,13 @@ def _materialize(base_ref: str, index_path: str, base_path: Path) -> str | None:
     if commit_detail:
         detail = f"git could not resolve the base ({commit_detail}); {detail}"
     raise ResolveError(detail)
+
+
+def _materialize(base_ref: str, index_path: str, base_path: Path) -> str | None:
+    commit, commit_detail = _resolve_commit(base_ref)
+    if commit:
+        return _materialize_from_commit(base_ref, commit, index_path, base_path)
+    return _materialize_from_api(base_ref, index_path, base_path, commit_detail)
 
 
 def main() -> int:
