@@ -285,13 +285,13 @@ The remaining problem is a smaller one: evidence is represented twice, as aggreg
 1. **Make `verified_with` a projection for production activatable versions.** Derive it from the
    unique usable passed-proof `nu_version` values that satisfy the version's claimed range.
    Ignore out-of-range passed proofs in the projection or reject them explicitly before writing
-   it. Apply this to the materialized production candidate after provisional versions are
-   removed, and preserve the signer's existing exemption for yanked terminal versions. The
-   current candidate happens to match (0 mismatches across 85 activatable versions), but that is
+   it. Apply this to every activatable version in the materialized production candidate after
+   provisional versions are removed. The current candidate happens to match (0 mismatches
+   across 85 activatable versions), but that is
    convention, not enforcement: `numan-plugins/scripts/gen_spec.py` writes `verified_with`
    independently and `numan-registry/scripts/add-package.py` copies it independently of
    `proofs`.
-2. **Add a consistency check.** Reject a non-yanked activatable candidate version whose stored
+2. **Add a consistency check.** Reject an activatable candidate version whose stored
    `verified_with` does not equal the derived set. Run it during production validation and
    signing after candidate materialization, not only in a one-off script.
 3. **Dual-write one release.** Emit both fields and compare them in CI. Keep the stored field
@@ -624,6 +624,6 @@ two migrations in the same release.
   match the unique usable passed-proof Nu versions that satisfy each claimed range. The
   recommendation is to make that invariant enforced rather than conventional.
 - No runtime code, schema, or workflow was changed to produce this document.
-- Final-tree checks completed on 2026-11-29: Python discovery ran 955 tests, passed with 1
-  skipped; `scripts/check_workflows.py --include-untracked` validated 13 workflow files; and
-  `scripts/validate.py --skip-signature --skip-artifacts` passed.
+- Final-tree checks completed on 2026-11-29: `scripts/check_workflows.py --include-untracked`
+  validated 13 workflow files, and `scripts/validate.py --skip-signature --skip-artifacts`
+  passed.

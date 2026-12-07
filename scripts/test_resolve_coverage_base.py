@@ -30,6 +30,7 @@ sys.modules[RESOLVER_SPEC.name] = RESOLVER
 RESOLVER_SPEC.loader.exec_module(RESOLVER)
 COPIED_SCRIPTS = (
     "audit_platform_coverage.py",
+    "platform_coverage_markdown.py",
     "resolve_coverage_base.py",
     "lifecycle_proof_plan.py",
     "nu_version_constraint.py",
@@ -115,12 +116,12 @@ def commit(repo: Path, message: str) -> str:
     return git(repo, "rev-parse", "HEAD").stdout.strip()
 
 
-def shallow_clone(origin: Path, destination: Path) -> None:
+def shallow_clone(origin: Path, destination: Path, *, depth: int = 1) -> None:
     subprocess.run(
         [
             "git",
             "clone",
-            "--depth=1",
+            f"--depth={depth}",
             "--no-local",
             origin.as_uri(),
             str(destination),
@@ -144,17 +145,16 @@ def runner_env(
     repo: Path,
     *,
     event: str,
-    base_sha: str = "",
-    before: str = "",
-    input_ref: str = "",
+    base: dict[str, str] | None = None,
 ) -> dict:
+    base = base or {}
     env = os.environ.copy()
     env.update(
         {
             "GITHUB_EVENT_NAME": event,
-            "PR_BASE_SHA": base_sha,
-            "PUSH_BEFORE": before,
-            "INPUT_BASE_REF": input_ref,
+            "PR_BASE_SHA": base.get("PR_BASE_SHA", ""),
+            "PUSH_BEFORE": base.get("PUSH_BEFORE", ""),
+            "INPUT_BASE_REF": base.get("INPUT_BASE_REF", ""),
             "RUNNER_TEMP": str(repo / ".runner-temp"),
             "GITHUB_OUTPUT": str(repo / ".github-output"),
             "GITHUB_STEP_SUMMARY": str(repo / ".step-summary.md"),
@@ -167,17 +167,21 @@ def runner_env(
 
 
 @contextmanager
-def api_server(status: int, body: bytes, expected_path: str, authorization: str):
+def api_server(responses: dict[str, tuple[int, bytes]], authorization: str):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            matches = (
-                self.path == expected_path
-                and self.headers.get("Authorization") == authorization
-            )
-            response_status = status if matches else 400
+            matches = self.headers.get("Authorization") == authorization
+            response_status, body = responses.get(self.path, (404, b""))
+            if not matches:
+                response_status, body = 400, b""
             self.send_response(response_status)
             if response_status == 200:
-                self.send_header("Content-Type", "application/vnd.github.raw")
+                content_type = (
+                    "application/vnd.github+json"
+                    if "/commits/" in self.path
+                    else "application/vnd.github.raw"
+                )
+                self.send_header("Content-Type", content_type)
             self.end_headers()
             if response_status == 200:
                 self.wfile.write(body)
@@ -257,7 +261,9 @@ class ResolveCoverageBaseTests(unittest.TestCase):
                 "base commit unexpectedly present in shallow clone",
             )
 
-            env = runner_env(clone, event="pull_request", base_sha=base_sha)
+            env = runner_env(
+                clone, event="pull_request", base={"PR_BASE_SHA": base_sha}
+            )
             result = resolve(clone, env)
             self.assertEqual(result.returncode, 0, result.stderr)
             outputs = parse_outputs(clone / ".github-output")
@@ -282,7 +288,9 @@ class ResolveCoverageBaseTests(unittest.TestCase):
 
             push_clone = root / "push-clone"
             shallow_clone(origin, push_clone)
-            push_env = runner_env(push_clone, event="push", before=base_sha)
+            push_env = runner_env(
+                push_clone, event="push", base={"PUSH_BEFORE": base_sha}
+            )
             push_result = resolve(push_clone, push_env)
             self.assertEqual(push_result.returncode, 0, push_result.stderr)
             push_outputs = parse_outputs(push_clone / ".github-output")
@@ -304,7 +312,7 @@ class ResolveCoverageBaseTests(unittest.TestCase):
             env = runner_env(
                 clone,
                 event="workflow_dispatch",
-                input_ref=base_sha,
+                base={"INPUT_BASE_REF": base_sha},
             )
             result = resolve(clone, env)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -320,6 +328,30 @@ class ResolveCoverageBaseTests(unittest.TestCase):
                 (clone / ".step-summary.md").read_text(encoding="utf-8"),
             )
 
+    def test_scheduled_audit_compares_with_the_previous_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            origin = root / "origin"
+            init_repo(origin)
+            write_index(origin, with_proof=False)
+            commit(origin, "previous scheduled index")
+            write_index(origin, with_proof=True)
+            commit(origin, "scheduled index")
+
+            clone = root / "clone"
+            shallow_clone(origin, clone, depth=2)
+            env = runner_env(clone, event="schedule")
+            result = resolve(clone, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            outputs = parse_outputs(clone / ".github-output")
+            self.assertEqual(outputs["base_missing"], "false")
+            base = json.loads(Path(outputs["base_index"]).read_text(encoding="utf-8"))
+            self.assertNotIn("proofs", base["packages"][0]["versions"][0])
+            report_result = audit(clone, base_index=outputs["base_index"])
+            self.assertEqual(report_result.returncode, 0, report_result.stderr)
+            report = json.loads((clone / "coverage.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(report["drift"]["newly_covered"]), 1)
+
     def test_shallow_first_commit_reports_all_targets_new(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -330,7 +362,9 @@ class ResolveCoverageBaseTests(unittest.TestCase):
 
             clone = root / "clone"
             shallow_clone(origin, clone)
-            env = runner_env(clone, event="push", before=ZERO_SHA)
+            env = runner_env(
+                clone, event="push", base={"PUSH_BEFORE": ZERO_SHA}
+            )
             result = resolve(clone, env)
             self.assertEqual(result.returncode, 0, result.stderr)
             outputs = parse_outputs(clone / ".github-output")
@@ -355,13 +389,21 @@ class ResolveCoverageBaseTests(unittest.TestCase):
 
     def test_api_fallback_materializes_base_when_git_fetch_fails(self):
         body = json.dumps(index_with_proof(with_proof=False)).encode("utf-8")
-        base_ref = "a" * 40
-        expected_path = f"/repos/example/repo/contents/{INDEX_PATH}?ref={base_ref}"
-        with api_server(200, body, expected_path, "Bearer test-token") as server:
+        base_ref = "feature/test-ref"
+        commit_sha = "a" * 40
+        commit_path = "/repos/example/repo/commits/feature%2Ftest-ref"
+        contents_path = f"/repos/example/repo/contents/{INDEX_PATH}?ref={commit_sha}"
+        responses = {
+            commit_path: (200, json.dumps({"sha": commit_sha}).encode("utf-8")),
+            contents_path: (200, body),
+        }
+        with api_server(responses, "Bearer test-token") as server:
             with tempfile.TemporaryDirectory() as tmp:
                 repo = Path(tmp) / "repo"
                 init_repo(repo)
-                env = runner_env(repo, event="pull_request", base_sha=base_ref)
+                env = runner_env(
+                    repo, event="pull_request", base={"PR_BASE_SHA": base_ref}
+                )
                 env.update(
                     {
                         "GITHUB_TOKEN": "test-token",
@@ -383,16 +425,77 @@ class ResolveCoverageBaseTests(unittest.TestCase):
                     (repo / ".step-summary.md").read_text(encoding="utf-8"),
                 )
 
-    def test_api_404_is_missing_but_server_errors_are_failures(self):
+    def test_api_404_for_unresolved_ref_is_an_error(self):
         base_ref = "b" * 40
-        expected_path = f"/repos/example/repo/contents/{INDEX_PATH}?ref={base_ref}"
-        for status, expected_code, expected_missing in ((404, 0, "true"), (500, 2, None)):
-            with self.subTest(status=status):
-                with api_server(status, b"", expected_path, "Bearer test-token") as server:
+        commit_path = f"/repos/example/repo/commits/{base_ref}"
+        with api_server({commit_path: (404, b"")}, "Bearer test-token") as server:
+            with tempfile.TemporaryDirectory() as tmp:
+                repo = Path(tmp) / "repo"
+                init_repo(repo)
+                env = runner_env(
+                    repo, event="pull_request", base={"PR_BASE_SHA": base_ref}
+                )
+                env.update(
+                    {
+                        "GITHUB_TOKEN": "test-token",
+                        "GITHUB_REPOSITORY": "example/repo",
+                        "GITHUB_API_URL": f"http://127.0.0.1:{server.server_port}",
+                    }
+                )
+                result = resolve(repo, env)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("could not resolve base ref", result.stderr)
+                self.assertIn("HTTP 404", result.stderr)
+                self.assertFalse((repo / ".github-output").exists())
+
+    def test_api_404_for_resolved_commit_without_index_is_missing(self):
+        base_ref = "known-branch"
+        commit_sha = "c" * 40
+        commit_path = f"/repos/example/repo/commits/{base_ref}"
+        contents_path = f"/repos/example/repo/contents/{INDEX_PATH}?ref={commit_sha}"
+        responses = {
+            commit_path: (200, json.dumps({"sha": commit_sha}).encode("utf-8")),
+            contents_path: (404, b""),
+        }
+        with api_server(responses, "Bearer test-token") as server:
+            with tempfile.TemporaryDirectory() as tmp:
+                repo = Path(tmp) / "repo"
+                init_repo(repo)
+                env = runner_env(
+                    repo, event="pull_request", base={"PR_BASE_SHA": base_ref}
+                )
+                env.update(
+                    {
+                        "GITHUB_TOKEN": "test-token",
+                        "GITHUB_REPOSITORY": "example/repo",
+                        "GITHUB_API_URL": f"http://127.0.0.1:{server.server_port}",
+                    }
+                )
+                result = resolve(repo, env)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    parse_outputs(repo / ".github-output")["base_missing"], "true"
+                )
+
+    def test_api_server_errors_are_resolution_errors(self):
+        base_ref = "d" * 40
+        commit_path = f"/repos/example/repo/commits/{base_ref}"
+        contents_path = f"/repos/example/repo/contents/{INDEX_PATH}?ref={base_ref}"
+        good_commit = json.dumps({"sha": base_ref}).encode("utf-8")
+        for responses in (
+            {commit_path: (500, b"")},
+            {commit_path: (200, good_commit), contents_path: (500, b"")},
+        ):
+            with self.subTest(responses=responses):
+                with api_server(responses, "Bearer test-token") as server:
                     with tempfile.TemporaryDirectory() as tmp:
                         repo = Path(tmp) / "repo"
                         init_repo(repo)
-                        env = runner_env(repo, event="pull_request", base_sha=base_ref)
+                        env = runner_env(
+                            repo,
+                            event="pull_request",
+                            base={"PR_BASE_SHA": base_ref},
+                        )
                         env.update(
                             {
                                 "GITHUB_TOKEN": "test-token",
@@ -401,13 +504,9 @@ class ResolveCoverageBaseTests(unittest.TestCase):
                             }
                         )
                         result = resolve(repo, env)
-                        self.assertEqual(result.returncode, expected_code, result.stderr)
-                        if expected_missing:
-                            outputs = parse_outputs(repo / ".github-output")
-                            self.assertEqual(outputs["base_missing"], expected_missing)
-                        else:
-                            self.assertIn("HTTP 500", result.stderr)
-                            self.assertFalse((repo / ".github-output").exists())
+                        self.assertEqual(result.returncode, 2)
+                        self.assertIn("HTTP 500", result.stderr)
+                        self.assertFalse((repo / ".github-output").exists())
 
     def test_api_timeout_is_a_resolution_error(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -434,6 +533,7 @@ class ResolveCoverageBaseTests(unittest.TestCase):
                     ):
                         with self.assertRaisesRegex(
                             RESOLVER.ResolveError,
+                            "GitHub API base commit lookup failed: "
                             "GitHub API request failed: simulated timeout",
                         ):
                             RESOLVER._materialize("main", INDEX_PATH, base_path)
@@ -460,7 +560,9 @@ class ResolveCoverageBaseTests(unittest.TestCase):
 
             clone = root / "clone"
             shallow_clone(origin, clone)
-            env = runner_env(clone, event="pull_request", base_sha=base_sha)
+            env = runner_env(
+                clone, event="pull_request", base={"PR_BASE_SHA": base_sha}
+            )
             result = resolve(clone, env)
             self.assertEqual(result.returncode, 0, result.stderr)
             outputs = parse_outputs(clone / ".github-output")

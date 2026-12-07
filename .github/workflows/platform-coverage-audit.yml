@@ -1,9 +1,11 @@
 name: Platform-proof coverage audit
 
 # Report-only: this workflow never signs, publishes, or mutates the registry.
-# It compares the checked-out index with the pull-request base or the pushed
-# commit's parent, then writes a target-level coverage summary and artifact.
+# It compares the checked-out index with the pull-request base, pushed commit's
+# parent, or scheduled run's previous commit, then writes a coverage summary.
 on:
+  schedule:
+    - cron: "17 6 * * *"
   pull_request:
     paths:
       - "registry/index.json"
@@ -49,9 +51,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Deliberately shallow: the base resolver fetches the exact base
-          # commit instead of depending on full history being present.
-          fetch-depth: 1
+          # Two commits support the scheduled comparison with its parent; the
+          # resolver fetches exact PR and push base commits as needed.
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
