@@ -163,7 +163,7 @@ def _version_proof_error(package, version):
         return 0, None
     # Yanked versions are terminal and are excluded from production before
     # signing; if one reaches this gate, it is not activatable.
-    if "yanked" in version:
+    if version.get("yanked") is not None:
         return 0, None
     source = activation_source(package, version)
     if source is None:

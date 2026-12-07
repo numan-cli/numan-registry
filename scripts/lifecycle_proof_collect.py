@@ -219,6 +219,16 @@ def load_proofs(
     return _sorted_proofs(proofs)
 
 
+def _require_requested_nu_version(proofs: list[dict], expected: str) -> None:
+    for proof in proofs:
+        actual = proof["nu_version"]
+        if actual != expected:
+            target = f"{proof['os']}/{proof['arch']}"
+            raise ValueError(
+                f"{target} proof is for Nu {actual}, expected {expected}"
+            )
+
+
 def render_summary(proofs: list[dict], package: str, package_version: str, nu_version: str) -> str:
     """Render a compact human-readable proof summary."""
     lines = [
@@ -283,12 +293,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         expected_targets = parse_expected_targets(args.expected_targets)
         proofs = load_proofs(args.artifacts, expected_targets)
-        for proof in proofs:
-            if proof["nu_version"] != args.nu_version:
-                raise ValueError(
-                    f"{proof['os']}/{proof['arch']} proof is for Nu {proof['nu_version']}, "
-                    f"expected {args.nu_version}"
-                )
+        _require_requested_nu_version(proofs, args.nu_version)
     except (OSError, ValueError, TypeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

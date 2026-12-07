@@ -22,77 +22,32 @@ class LifecycleProveCliTests(LifecycleProveTestCase):
         self.mod.validate_package_id("my-owner/my-name")
         self.mod.validate_package_id("o/n")
 
-    def test_validate_package_id_missing_slash(self):
-        with self.assertRaises(ValueError) as ctx:
-            self.mod.validate_package_id("noslash")
-        self.assertIn("must be owner/name", str(ctx.exception))
+    def test_validate_package_id_rejects_malformed_values(self):
+        cases = [
+            ("noslash", "must be owner/name"),
+            ("/name", "empty owner"),
+            ("owner/", "empty name"),
+            ("owner/name/extra", "exactly two components"),
+        ]
+        for package, message in cases:
+            with self.subTest(package=package):
+                with self.assertRaisesRegex(ValueError, message):
+                    self.mod.validate_package_id(package)
 
-    def test_validate_package_id_empty_owner(self):
-        with self.assertRaises(ValueError) as ctx:
-            self.mod.validate_package_id("/name")
-        self.assertIn("empty owner", str(ctx.exception))
-
-    def test_validate_package_id_empty_name(self):
-        with self.assertRaises(ValueError) as ctx:
-            self.mod.validate_package_id("owner/")
-        self.assertIn("empty name", str(ctx.exception))
-
-    def test_validate_package_id_extra_components(self):
-        with self.assertRaises(ValueError) as ctx:
-            self.mod.validate_package_id("owner/name/extra")
-        self.assertIn("exactly two components", str(ctx.exception))
-
-    def test_main_rejects_missing_slash(self):
-        code = self.mod.main(
-            [
-                "--package",
-                "noslash",
-                "--numan",
-                "/nonexistent/numan",
-                "--nu",
-                "/nonexistent/nu",
-            ]
-        )
-        self.assertEqual(code, 2)
-
-    def test_main_rejects_empty_owner(self):
-        code = self.mod.main(
-            [
-                "--package",
-                "/name",
-                "--numan",
-                "/nonexistent/numan",
-                "--nu",
-                "/nonexistent/nu",
-            ]
-        )
-        self.assertEqual(code, 2)
-
-    def test_main_rejects_empty_name(self):
-        code = self.mod.main(
-            [
-                "--package",
-                "owner/",
-                "--numan",
-                "/nonexistent/numan",
-                "--nu",
-                "/nonexistent/nu",
-            ]
-        )
-        self.assertEqual(code, 2)
-
-    def test_main_rejects_extra_components(self):
-        code = self.mod.main(
-            [
-                "--package",
-                "owner/name/extra",
-                "--numan",
-                "/nonexistent/numan",
-                "--nu",
-                "/nonexistent/nu",
-            ]
-        )
-        self.assertEqual(code, 2)
+    def test_main_rejects_malformed_package_ids(self):
+        for package in ("noslash", "/name", "owner/", "owner/name/extra"):
+            with self.subTest(package=package):
+                code = self.mod.main(
+                    [
+                        "--package",
+                        package,
+                        "--numan",
+                        "/nonexistent/numan",
+                        "--nu",
+                        "/nonexistent/nu",
+                    ]
+                )
+                self.assertEqual(code, 2)
 
     def test_main_rejects_non_executable_path(self):
         with tempfile.TemporaryDirectory() as tmp:

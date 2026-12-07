@@ -22,7 +22,6 @@ Usage:
 
 from __future__ import annotations
 
-import argparse
 import base64
 import filecmp
 import hashlib
@@ -42,6 +41,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from nu_version_constraint import matches_nu_constraint
+from lifecycle_prove_cli import build_parser, parse_commands_input
 
 
 @dataclass(frozen=True)
@@ -65,6 +65,22 @@ class ProofRun:
     check_env: dict[str, str]
     nu_check: str | None
     commands: tuple[str, ...] | None
+
+
+@dataclass(frozen=True)
+class ProofRequest:
+    """User-selected inputs for one isolated lifecycle proof."""
+
+    package_id: str
+    numan: Path
+    nu: Path
+    root: Path
+    keep_root: bool
+    candidate_index: Path | None = None
+    package_version: str | None = None
+    forward_env: tuple[str, ...] = ()
+    nu_check: str | None = None
+    commands: tuple[str, ...] | None = None
 
 
 class NuIsolationError(Exception):
@@ -187,16 +203,46 @@ def build_steps(
     ]
     if commands is None:
         return steps
+    by_name = {step.name: step for step in steps}
+    _validate_explicit_commands(commands, by_name)
+    return [by_name[command] for command in commands]
+
+
+def _validate_explicit_commands(commands, by_name: dict[str, Step]) -> None:
+    _validate_command_sequence(commands)
+    _validate_supported_commands(commands, by_name)
+    _validate_initial_install_order(commands)
+
+
+def _validate_command_sequence(commands) -> None:
+    _validate_sequence_shape(commands)
+    _validate_command_entries(commands)
+    _validate_unique_commands(commands)
+
+
+def _validate_sequence_shape(commands) -> None:
     if not isinstance(commands, (list, tuple)) or not commands:
         raise ValueError("commands must be a non-empty sequence")
-    if not all(isinstance(command, str) and command for command in commands):
-        raise ValueError("each lifecycle command must be a non-empty string")
+
+
+def _validate_command_entries(commands) -> None:
+    for command in commands:
+        if not isinstance(command, str) or not command:
+            raise ValueError("each lifecycle command must be a non-empty string")
+
+
+def _validate_unique_commands(commands) -> None:
     if len(set(commands)) != len(commands):
         raise ValueError("commands must not contain duplicates")
-    by_name = {step.name: step for step in steps}
+
+
+def _validate_supported_commands(commands, by_name: dict[str, Step]) -> None:
     unknown = sorted(set(commands) - set(by_name))
     if unknown:
         raise ValueError(f"unsupported lifecycle command(s): {', '.join(unknown)}")
+
+
+def _validate_initial_install_order(commands: list[str] | tuple[str, ...]) -> None:
     required = ("init", "install")
     missing = [name for name in required if name not in commands]
     if missing:
@@ -204,7 +250,6 @@ def build_steps(
     positions = [commands.index(name) for name in required]
     if positions != sorted(positions):
         raise ValueError("commands must run init before install")
-    return [by_name[command] for command in commands]
 
 
 def run_step(
@@ -529,21 +574,6 @@ def candidate_version(candidate_index, package_id, package_version, probe):
     return version
 
 
-def _parse_commands_input(raw: str | None) -> tuple[str, ...] | None:
-    """Parse the optional JSON command sequence from the CLI."""
-    if not raw:
-        return None
-    try:
-        parsed = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"invalid JSON: {exc}") from exc
-    if not isinstance(parsed, list) or not parsed:
-        raise ValueError("commands must be a non-empty JSON array")
-    if not all(isinstance(command, str) and command for command in parsed):
-        raise ValueError("each lifecycle command must be a non-empty string")
-    return tuple(parsed)
-
-
 def _runtime_env(root: Path, nu: Path, forward_env: tuple[str, ...]) -> tuple[dict, dict, dict]:
     env = isolated_environment(root / "lifecycle-home")
     env["NUMAN_ROOT"] = str(root.resolve())
@@ -675,32 +705,11 @@ def _report_failure(exc: Exception) -> None:
         print(exc.stderr, file=sys.stderr)
 
 
-def prove(
-    package_id: str,
-    *,
-    numan: Path,
-    nu: Path,
-    root: Path,
-    keep_root: bool,
-    candidate_index: Path | None = None,
-    package_version: str | None = None,
-    forward_env: tuple[str, ...] = (),
-    nu_check: str | None = None,
-    commands: tuple[str, ...] | None = None,
-) -> int:
+def prove(request: ProofRequest) -> int:
     """Run the complete lifecycle verification sequence for a package.
 
     Args:
-        package_id: Package identifier in ``owner/name`` format.
-        numan: Path to the Numan executable.
-        nu: Path to the Nu executable used during initialization.
-        root: Numan root directory for the verification.
-        keep_root: Whether to preserve the root directory after completion.
-        candidate_index: Optional path to candidate index for loopback registry.
-        package_version: Optional package version to verify.
-        forward_env: Names of environment variables to forward to the Nu check.
-        nu_check: Optional Nushell command to run after activation.
-        commands: Optional ordered lifecycle command names; defaults to the full sequence.
+        request: Paths, package identity, and optional proof settings.
     Returns:
         ``0`` if every lifecycle step succeeds, ``2`` if Nu isolation fails,
         or the failing step's exit code otherwise.
@@ -713,20 +722,22 @@ def prove(
     # exact nu binary, ensuring numan doesn't find a different nu on PATH.
     shim_dir = Path(tempfile.mkdtemp(prefix="numan-lifecycle-prove-shim-"))
     try:
-        env, forwarded_env, probe = _runtime_env(root, nu, forward_env)
+        env, forwarded_env, probe = _runtime_env(
+            request.root, request.nu, request.forward_env
+        )
         check_env = {**env, **forwarded_env}
         run = ProofRun(
-            package_id=package_id,
-            package_version=package_version,
-            candidate_index=candidate_index,
+            package_id=request.package_id,
+            package_version=request.package_version,
+            candidate_index=request.candidate_index,
             probe=probe,
-            numan=numan,
-            nu=nu,
-            root=root,
+            numan=request.numan,
+            nu=request.nu,
+            root=request.root,
             env=env,
             check_env=check_env,
-            nu_check=nu_check,
-            commands=commands,
+            nu_check=request.nu_check,
+            commands=request.commands,
         )
         return _run_proof(run, shim_dir, sys.platform == "win32")
     except NuIsolationError as exc:
@@ -736,7 +747,7 @@ def prove(
         _report_failure(exc)
         return 2
     finally:
-        _cleanup(root, shim_dir, keep_root)
+        _cleanup(request.root, shim_dir, request.keep_root)
 
 
 def _resolve_root(root_arg: Path | None, keep_root: bool) -> tuple[Path, bool]:
@@ -754,71 +765,10 @@ def _resolve_root(root_arg: Path | None, keep_root: bool) -> tuple[Path, bool]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description=(
-            "Stage 1 lifecycle-prove: search→info→install→activate→doctor→"
-            "list→deactivate→remove→gc on a temp Numan root"
-        )
-    )
-    parser.add_argument(
-        "--package",
-        required=True,
-        help="Package id (owner/name), e.g. FMotalleb/nu_plugin_desktop_notifications",
-    )
-    parser.add_argument(
-        "--numan",
-        type=Path,
-        default=None,
-        help="Path to numan binary (default: numan on PATH)",
-    )
-    parser.add_argument(
-        "--nu",
-        type=Path,
-        default=None,
-        help="Path to nu binary (default: nu on PATH); prepended to PATH for init",
-    )
-    parser.add_argument(
-        "--root",
-        type=Path,
-        default=None,
-        help="Numan root to use (default: fresh temp dir, deleted on success/fail)",
-    )
-    parser.add_argument(
-        "--keep-root",
-        action="store_true",
-        help="Do not delete the temp root after the run",
-    )
-    parser.add_argument("--candidate-index", type=Path, help="Prove this local candidate through a loopback registry signed with an ephemeral key; never uses production keys")
-    parser.add_argument("--package-version", help="Install and prove this exact catalog version")
-    parser.add_argument(
-        "--forward-env",
-        action="append",
-        default=[],
-        metavar="NAME",
-        help=(
-            "Forward this caller environment variable to the post-activation Nu "
-            "check only; repeatable. Values are never printed."
-        ),
-    )
-    parser.add_argument(
-        "--nu-check",
-        help=(
-            "Exact Nushell command to run after activation and before doctor; "
-            "a nonzero exit fails the lifecycle proof. Must not contain credential "
-            "literals (use --forward-env instead)."
-        ),
-    )
-    parser.add_argument(
-        "--commands-json",
-        help=(
-            "JSON array of lifecycle step names to run in order; defaults to the "
-            "full standard lifecycle"
-        ),
-    )
-    args = parser.parse_args(argv)
+    args = build_parser().parse_args(argv)
 
     try:
-        commands = _parse_commands_input(args.commands_json)
+        commands = parse_commands_input(args.commands_json)
     except ValueError as exc:
         print(f"error: invalid --commands-json: {exc}", file=sys.stderr)
         return 2
@@ -847,16 +797,18 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     return prove(
-        args.package.strip(),
-        numan=numan,
-        nu=nu,
-        root=root,
-        keep_root=keep_root,
-        candidate_index=args.candidate_index.resolve() if args.candidate_index else None,
-        package_version=args.package_version,
-        forward_env=tuple(args.forward_env),
-        nu_check=args.nu_check,
-        commands=commands,
+        ProofRequest(
+            package_id=args.package.strip(),
+            numan=numan,
+            nu=nu,
+            root=root,
+            keep_root=keep_root,
+            candidate_index=args.candidate_index.resolve() if args.candidate_index else None,
+            package_version=args.package_version,
+            forward_env=tuple(args.forward_env),
+            nu_check=args.nu_check,
+            commands=commands,
+        )
     )
 
 
