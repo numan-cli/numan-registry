@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import os
 import sys
 import unittest
@@ -32,23 +33,16 @@ class LifecycleSecretHandlingTests(unittest.TestCase):
             mock.patch.object(
                 LIFECYCLE_PROVE.subprocess, "run", return_value=result
             ) as run,
-            mock.patch("builtins.print") as mock_print,
+            mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+            mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
         ):
             LIFECYCLE_PROVE.run_nu_check(
                 "echo supersecrettoken", nu=Path("nu"), env=env
             )
-        mock_print.assert_has_calls(
-            [
-                mock.call("==> nu check: echo [REDACTED]", flush=True),
-                mock.call("plugin output: [REDACTED]\n", end="", flush=True),
-                mock.call(
-                    "plugin error: [REDACTED]\n",
-                    end="",
-                    file=sys.stderr,
-                    flush=True,
-                ),
-            ]
+        self.assertEqual(
+            stdout.getvalue(), "==> nu check: echo [REDACTED]\nplugin output: [REDACTED]\n"
         )
+        self.assertEqual(stderr.getvalue(), "plugin error: [REDACTED]\n")
         args, kwargs = run.call_args
         self.assertEqual(args[0], ["nu", "-c", "echo supersecrettoken"])
         self.assertTrue(kwargs["capture_output"])
@@ -67,7 +61,7 @@ class LifecycleSecretHandlingTests(unittest.TestCase):
             mock.patch.object(
                 LIFECYCLE_PROVE.subprocess, "run", return_value=result
             ) as run,
-            mock.patch("builtins.print") as mock_print,
+            mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
         ):
             LIFECYCLE_PROVE.run_nu_check(
                 'curl -H "Authorization: Bearer live-token"',
@@ -75,14 +69,9 @@ class LifecycleSecretHandlingTests(unittest.TestCase):
                 env=env,
             )
 
-        mock_print.assert_has_calls(
-            [
-                mock.call(
-                    '==> nu check: curl -H "Authorization: [REDACTED]"',
-                    flush=True,
-                ),
-                mock.call("plugin output: [REDACTED]\n", end="", flush=True),
-            ]
+        self.assertEqual(
+            stdout.getvalue(),
+            '==> nu check: curl -H "Authorization: [REDACTED]"\nplugin output: [REDACTED]\n',
         )
         args, _kwargs = run.call_args
         self.assertEqual(
@@ -99,23 +88,45 @@ class LifecycleSecretHandlingTests(unittest.TestCase):
         )
 
     def test_nu_check_decodes_utf8_output_independent_of_locale(self):
-        command = 'import sys; sys.stdout.buffer.write("Москва".encode("utf-8"))'
+        command = "import sys; sys.stdout.buffer.write(bytes([230,151,165,230,156,172]))"
+        buffer = io.BytesIO()
+        stdout_stream = io.TextIOWrapper(buffer, encoding="cp1252")
         with (
             mock.patch.object(
                 LIFECYCLE_PROVE.subprocess,
                 "run",
                 wraps=LIFECYCLE_PROVE.subprocess.run,
             ) as run,
-            mock.patch("builtins.print") as mock_print,
+            mock.patch("sys.stdout", new=stdout_stream),
         ):
             result = LIFECYCLE_PROVE.run_nu_check(
                 command,
                 nu=Path(sys.executable),
                 env=os.environ.copy(),
             )
-        self.assertEqual(result.stdout, "Москва")
-        mock_print.assert_any_call("Москва", end="", flush=True)
-        self.assertEqual(run.call_args.kwargs["encoding"], "utf-8")
+        self.assertEqual(result.stdout, "日本")
+        self.assertIn(r"\u65e5\u672c", buffer.getvalue().decode("cp1252"))
+        self.assertTrue(run.call_args.kwargs["capture_output"])
+
+    def test_nu_check_preserves_success_with_legacy_stderr(self):
+        command = "import sys; sys.stderr.buffer.write(bytes([99,97,102,233]))"
+        with (
+            mock.patch.object(
+                LIFECYCLE_PROVE.locale,
+                "getpreferredencoding",
+                return_value="cp1252",
+            ),
+            mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+            mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+        ):
+            result = LIFECYCLE_PROVE.run_nu_check(
+                command,
+                nu=Path(sys.executable),
+                env=os.environ.copy(),
+            )
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, "café")
+        self.assertIn("café", stderr.getvalue())
 
 
 if __name__ == "__main__":

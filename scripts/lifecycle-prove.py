@@ -28,6 +28,7 @@ import filecmp
 import hashlib
 import importlib.util
 import json
+import locale
 import os
 import re
 import shutil
@@ -220,6 +221,30 @@ def redact_values(text: str, values: tuple[str, ...]) -> str:
     return "".join(parts)
 
 
+def decode_subprocess_output(output: bytes | str | None) -> str:
+    """Decode Nu output as UTF-8, falling back safely for native diagnostics."""
+    if isinstance(output, str):
+        return output
+    if not output:
+        return ""
+    try:
+        return output.decode("utf-8")
+    except UnicodeDecodeError:
+        encoding = locale.getpreferredencoding(False) or "utf-8"
+        return output.decode(encoding, errors="replace")
+
+
+def write_log_output(text: str, *, stream) -> None:
+    """Write output without failing when the destination cannot encode Unicode."""
+    encoding = getattr(stream, "encoding", None) or "utf-8"
+    try:
+        safe_text = text.encode(encoding, errors="backslashreplace").decode(encoding)
+    except LookupError:
+        safe_text = text.encode("utf-8", errors="backslashreplace").decode("utf-8")
+    stream.write(safe_text)
+    stream.flush()
+
+
 def run_nu_check(
     command: str,
     *,
@@ -232,13 +257,12 @@ def run_nu_check(
         value for value in env.values() if value and len(value) >= 4
     ) + tuple(value for value in explicit_secrets if value)
     display_cmd = redact_values(command, sensitive_values)
-    print(f"==> nu check: {display_cmd}", flush=True)
+    write_log_output(f"==> nu check: {display_cmd}\n", stream=sys.stdout)
+    command_args = [str(nu), "-c", command]
     try:
         result = subprocess.run(
-            [str(nu), "-c", command],
+            command_args,
             env=env,
-            text=True,
-            encoding="utf-8",
             capture_output=True,
             check=False,
             timeout=300,
@@ -246,13 +270,13 @@ def run_nu_check(
     except subprocess.TimeoutExpired:
         raise ValueError("Nu check timed out after 300 seconds") from None
 
-    result.stdout = redact_values(result.stdout or "", sensitive_values)
-    result.stderr = redact_values(result.stderr or "", sensitive_values)
-    if result.stdout:
-        print(result.stdout, end="", flush=True)
-    if result.stderr:
-        print(result.stderr, end="", file=sys.stderr, flush=True)
-    return result
+    stdout = redact_values(decode_subprocess_output(result.stdout), sensitive_values)
+    stderr = redact_values(decode_subprocess_output(result.stderr), sensitive_values)
+    if stdout:
+        write_log_output(stdout, stream=sys.stdout)
+    if stderr:
+        write_log_output(stderr, stream=sys.stderr)
+    return subprocess.CompletedProcess(command_args, result.returncode, stdout, stderr)
 
 
 def isolated_environment(home: Path) -> dict[str, str]:
