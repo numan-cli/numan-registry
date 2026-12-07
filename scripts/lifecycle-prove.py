@@ -22,7 +22,6 @@ Usage:
 
 from __future__ import annotations
 
-import argparse
 import base64
 import filecmp
 import hashlib
@@ -42,12 +41,50 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from nu_version_constraint import matches_nu_constraint
+from lifecycle_prove_cli import build_parser, parse_commands_input
 
 
 @dataclass(frozen=True)
 class Step:
     name: str
     args: list[str]
+
+
+@dataclass(frozen=True)
+class ProofRun:
+    """Resolved paths and environment for one lifecycle proof."""
+
+    package_id: str
+    package_version: str | None
+    candidate_index: Path | None
+    probe: dict
+    numan: Path
+    nu: Path
+    root: Path
+    env: dict[str, str]
+    check_env: dict[str, str]
+    nu_check: str | None
+    commands: tuple[str, ...] | None
+
+
+@dataclass(frozen=True)
+class ProofRequest:
+    """User-selected inputs for one isolated lifecycle proof."""
+
+    package_id: str
+    numan: Path
+    nu: Path
+    root: Path
+    keep_root: bool
+    candidate_index: Path | None = None
+    package_version: str | None = None
+    forward_env: tuple[str, ...] = ()
+    nu_check: str | None = None
+    commands: tuple[str, ...] | None = None
+
+
+class NuIsolationError(Exception):
+    """The selected Nu could not be isolated for the lifecycle run."""
 
 
 def which(name: str) -> Path | None:
@@ -144,9 +181,13 @@ def package_search_query(package_id: str) -> str:
     return package_id
 
 
-def build_steps(package_id: str, package_version: str | None = None) -> list[Step]:
+def build_steps(
+    package_id: str,
+    package_version: str | None = None,
+    commands: list[str] | tuple[str, ...] | None = None,
+) -> list[Step]:
     query = package_search_query(package_id)
-    return [
+    steps = [
         Step("init", ["init"]),
         Step("registry sync", ["registry", "sync"]),
         Step("search", ["search", query]),
@@ -160,6 +201,55 @@ def build_steps(package_id: str, package_version: str | None = None) -> list[Ste
         Step("remove", ["remove", "--yes", package_id]),
         Step("gc", ["gc"]),
     ]
+    if commands is None:
+        return steps
+    by_name = {step.name: step for step in steps}
+    _validate_explicit_commands(commands, by_name)
+    return [by_name[command] for command in commands]
+
+
+def _validate_explicit_commands(commands, by_name: dict[str, Step]) -> None:
+    _validate_command_sequence(commands)
+    _validate_supported_commands(commands, by_name)
+    _validate_initial_install_order(commands)
+
+
+def _validate_command_sequence(commands) -> None:
+    _validate_sequence_shape(commands)
+    _validate_command_entries(commands)
+    _validate_unique_commands(commands)
+
+
+def _validate_sequence_shape(commands) -> None:
+    if not isinstance(commands, (list, tuple)) or not commands:
+        raise ValueError("commands must be a non-empty sequence")
+
+
+def _validate_command_entries(commands) -> None:
+    for command in commands:
+        if not isinstance(command, str) or not command:
+            raise ValueError("each lifecycle command must be a non-empty string")
+
+
+def _validate_unique_commands(commands) -> None:
+    if len(set(commands)) != len(commands):
+        raise ValueError("commands must not contain duplicates")
+
+
+def _validate_supported_commands(commands, by_name: dict[str, Step]) -> None:
+    unknown = sorted(set(commands) - set(by_name))
+    if unknown:
+        raise ValueError(f"unsupported lifecycle command(s): {', '.join(unknown)}")
+
+
+def _validate_initial_install_order(commands: list[str] | tuple[str, ...]) -> None:
+    required = ("init", "install")
+    missing = [name for name in required if name not in commands]
+    if missing:
+        raise ValueError("commands must include init and install")
+    positions = [commands.index(name) for name in required]
+    if positions != sorted(positions):
+        raise ValueError("commands must run init before install")
 
 
 def run_step(
@@ -484,69 +574,142 @@ def candidate_version(candidate_index, package_id, package_version, probe):
     return version
 
 
-def run_activation_check(
-    step: Step,
-    *,
-    nu: Path,
-    check_env: dict[str, str],
-    nu_check: str | None,
-    explicit_secrets: tuple[str, ...],
-) -> int:
-    """Run the optional real-Nu check after activation."""
-    if step.name != "activate" or not nu_check:
-        return 0
-    check = run_nu_check(
-        nu_check,
-        nu=nu,
-        env=check_env,
-        explicit_secrets=explicit_secrets,
+def _runtime_env(root: Path, nu: Path, forward_env: tuple[str, ...]) -> tuple[dict, dict, dict]:
+    env = isolated_environment(root / "lifecycle-home")
+    env["NUMAN_ROOT"] = str(root.resolve())
+    forwarded_env = forward_environment(forward_env)
+    if forward_env:
+        print("forwarded to Nu check only: " + ", ".join(forward_env), flush=True)
+    probe = probe_isolated_nu(nu, root / "lifecycle-home", env)
+    print("isolated Nu probe: " + json.dumps(probe), flush=True)
+    return env, forwarded_env, probe
+
+
+def _configure_nu_shim(nu: Path, shim_dir: Path, is_windows: bool) -> Path:
+    try:
+        shim_path = shim_dir / "nu"
+        if not is_windows:
+            shim_path.write_bytes(render_nu_shim(nu))
+            shim_path.chmod(0o755)
+        return prepare_nu_search_dir(nu, shim_dir)
+    except (OSError, ValueError) as exc:
+        raise NuIsolationError(str(exc)) from exc
+
+
+def _configure_candidate_root(root: Path) -> None:
+    (root / "config.toml").write_text(
+        '[general]\ndefault_registry = "lifecycle-candidate"\n',
+        encoding="utf-8",
     )
-    if check.returncode != 0:
-        print(f"FAILED at step 'nu check' (exit {check.returncode})", file=sys.stderr)
-        return check.returncode
+
+
+def _insert_registry_steps(steps: list[Step], url: str, public: str) -> None:
+    insert_at = next((i for i, step in enumerate(steps) if step.name == "init"), None)
+    if insert_at is None:
+        raise ValueError("commands must include init")
+    steps[insert_at + 1:insert_at + 1] = [
+        Step("remove official test-root registry", ["registry", "remove", "official"]),
+        Step("add signed candidate registry", ["registry", "add", "lifecycle-candidate", url, "--key", public]),
+    ]
+
+
+def _prepare_steps(run: ProofRun, stack: ExitStack) -> tuple[list[Step], dict | None]:
+    steps = build_steps(run.package_id, run.package_version, run.commands)
+    if run.nu_check and not any(step.name == "activate" for step in steps):
+        raise ValueError("--nu-check requires an activate command")
+    if run.candidate_index is None:
+        return steps, None
+    version = candidate_version(run.candidate_index, run.package_id, run.package_version, run.probe)
+    url, public = stack.enter_context(candidate_registry(run.candidate_index))
+    _configure_candidate_root(run.root)
+    steps = build_steps(run.package_id, version["version"], run.commands)
+    _insert_registry_steps(steps, url, public)
+    print(f"candidate package version: {version['version']}", flush=True)
+    print("candidate file SHA256: " + hashlib.sha256(run.candidate_index.read_bytes()).hexdigest(), flush=True)
+    return steps, version
+
+
+def _check_candidate_version(root: Path, package_id: str, version: dict) -> int:
+    lockfile = json.loads((root / "lockfile").read_text(encoding="utf-8"))
+    if lockfile["packages"][package_id]["version"] != version["version"]:
+        raise ValueError("installed version differs from requested candidate")
     return 0
 
 
-def validate_candidate_install(
-    step: Step,
-    *,
-    package_id: str,
-    root: Path,
-    selected_version: dict | None,
-) -> None:
-    """Ensure candidate mode installed the selected package version."""
-    if step.name != "install" or selected_version is None:
-        return
-    lockfile = json.loads((root / "lockfile").read_text(encoding="utf-8"))
-    if lockfile["packages"][package_id]["version"] != selected_version["version"]:
-        raise ValueError("installed version differs from requested candidate")
+def _post_step_failure(step: Step, run: ProofRun, version: dict | None) -> int:
+    if step.name == "activate" and run.nu_check:
+        check = run_nu_check(run.nu_check, nu=run.nu, env=run.check_env)
+        if check.returncode != 0:
+            print(f"FAILED at step 'nu check' (exit {check.returncode})", file=sys.stderr)
+            return check.returncode
+    if step.name == "install" and run.candidate_index is not None:
+        return _check_candidate_version(run.root, run.package_id, version)
+    return 0
 
 
-def prove(
-    package_id: str,
-    *,
-    numan: Path,
-    nu: Path,
-    root: Path,
-    keep_root: bool,
-    candidate_index: Path | None = None,
-    package_version: str | None = None,
-    forward_env: tuple[str, ...] = (),
-    nu_check: str | None = None,
-) -> int:
+def _run_steps(steps: list[Step], run: ProofRun, version: dict | None) -> int:
+    for step in steps:
+        result = run_step(step, numan=run.numan, root=run.root, env=run.env)
+        if result.returncode != 0:
+            print(f"FAILED at step {step.name!r} (exit {result.returncode})", file=sys.stderr)
+            return result.returncode
+        failure = _post_step_failure(step, run, version)
+        if failure:
+            return failure
+    return 0
+
+
+def _print_run(run: ProofRun) -> None:
+    print("Nu SHA256: " + sha256_file(run.nu), flush=True)
+    print("Numan SHA256: " + sha256_file(run.numan), flush=True)
+    print(f"package: {run.package_id}")
+    print(f"numan:   {run.numan}")
+    print(f"nu:      {run.nu}")
+    print(f"root:    {run.root}")
+    print(flush=True)
+
+
+def _execute_stack(run: ProofRun) -> int:
+    with ExitStack() as stack:
+        steps, version = _prepare_steps(run, stack)
+        return _run_steps(steps, run, version)
+
+
+def _run_proof(run: ProofRun, shim_dir: Path, is_windows: bool) -> int:
+    steps = build_steps(run.package_id, run.package_version, run.commands)
+    if run.nu_check and not any(step.name == "activate" for step in steps):
+        raise ValueError("--nu-check requires an activate step in commands")
+    # Rust rejects some arguments when Command launches a batch file, so
+    # Windows exposes an isolated nu.exe hardlink/copy of the exact binary.
+    nu_search_dir = _configure_nu_shim(run.nu, shim_dir, is_windows)
+    run.env["PATH"] = str(nu_search_dir) + os.pathsep + run.env.get("PATH", "")
+    run.check_env["PATH"] = run.env["PATH"]
+    _print_run(run)
+    result = _execute_stack(run)
+    if result == 0:
+        print("OK: lifecycle-prove passed.")
+    return result
+
+
+def _cleanup(root: Path, shim_dir: Path, keep_root: bool) -> None:
+    shutil.rmtree(shim_dir, ignore_errors=True)
+    if keep_root:
+        print(f"kept root at {root}")
+    else:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def _report_failure(exc: Exception) -> None:
+    print(f"FAILED lifecycle preflight/run: {exc}", file=sys.stderr)
+    if isinstance(exc, subprocess.CalledProcessError) and exc.stderr:
+        print(exc.stderr, file=sys.stderr)
+
+
+def prove(request: ProofRequest) -> int:
     """Run the complete lifecycle verification sequence for a package.
 
     Args:
-        package_id: Package identifier in ``owner/name`` format.
-        numan: Path to the Numan executable.
-        nu: Path to the Nu executable used during initialization.
-        root: Numan root directory for the verification.
-        keep_root: Whether to preserve the root directory after completion.
-        candidate_index: Optional path to candidate index for loopback registry.
-        package_version: Optional package version to verify.
-        forward_env: Names of environment variables to forward to the Nu check.
-        nu_check: Optional Nushell command to run after activation.
-
+        request: Paths, package identity, and optional proof settings.
     Returns:
         ``0`` if every lifecycle step succeeds, ``2`` if Nu isolation fails,
         or the failing step's exit code otherwise.
@@ -558,150 +721,57 @@ def prove(
     # caller's shell permanently: create a temporary shim that invokes the
     # exact nu binary, ensuring numan doesn't find a different nu on PATH.
     shim_dir = Path(tempfile.mkdtemp(prefix="numan-lifecycle-prove-shim-"))
-    is_windows = sys.platform == "win32"
-    shim_path = shim_dir / "nu"
-
     try:
-        env = isolated_environment(root / "lifecycle-home")
-        env["NUMAN_ROOT"] = str(root.resolve())
-        probe = probe_isolated_nu(nu, root / "lifecycle-home", env)
-        print("isolated Nu probe: " + json.dumps(probe), flush=True)
-        print("Nu SHA256: " + sha256_file(nu), flush=True)
-        print("Numan SHA256: " + sha256_file(numan), flush=True)
-        if not is_windows:
-            shim_path.write_bytes(render_nu_shim(nu))
-            shim_path.chmod(0o755)
-
-        # Rust rejects some arguments when Command launches a batch file, so
-        # Windows exposes an isolated nu.exe hardlink/copy of the exact binary.
-        try:
-            nu_search_dir = prepare_nu_search_dir(nu, shim_dir)
-        except (OSError, ValueError) as exc:
-            print(f"error: could not isolate selected Nu: {exc}", file=sys.stderr)
-            return 2
-
-        # Prepend the selected Nu location to PATH.
-        path_key = "PATH"
-        sep = os.pathsep
-        env[path_key] = str(nu_search_dir) + sep + env.get(path_key, "")
-
-        # Build check_env only after Nu isolation succeeds
-        forwarded_env = forward_environment(forward_env)
+        env, forwarded_env, probe = _runtime_env(
+            request.root, request.nu, request.forward_env
+        )
         check_env = {**env, **forwarded_env}
-        if forward_env:
-            print("forwarded to Nu check only: " + ", ".join(forward_env), flush=True)
-
-        print(f"package: {package_id}")
-        print(f"numan:   {numan}")
-        print(f"nu:      {nu}")
-        print(f"root:    {root}")
-        print(flush=True)
-
-        with ExitStack() as stack:
-            steps = build_steps(package_id, package_version)
-            selected_version = None
-            if candidate_index is not None:
-                selected_version = candidate_version(candidate_index, package_id, package_version, probe)
-                url, public = stack.enter_context(candidate_registry(candidate_index))
-                # This is a brand-new test root. Configure its default before init creates state.
-                (root / "config.toml").write_text('[general]\ndefault_registry = "lifecycle-candidate"\n', encoding="utf-8")
-                steps = build_steps(package_id, selected_version["version"])
-                steps[1:1] = [Step("remove official test-root registry", ["registry", "remove", "official"]), Step("add signed candidate registry", ["registry", "add", "lifecycle-candidate", url, "--key", public])]
-                print(f"candidate package version: {selected_version['version']}", flush=True)
-                print("candidate file SHA256: " + hashlib.sha256(candidate_index.read_bytes()).hexdigest(), flush=True)
-            for step in steps:
-                result = run_step(step, numan=numan, root=root, env=env)
-                if result.returncode != 0:
-                    print(f"FAILED at step {step.name!r} (exit {result.returncode})", file=sys.stderr)
-                    return result.returncode
-                check_result = run_activation_check(
-                    step,
-                    nu=nu,
-                    check_env=check_env,
-                    nu_check=nu_check,
-                    explicit_secrets=tuple(forwarded_env.values()),
-                )
-                if check_result != 0:
-                    return check_result
-                validate_candidate_install(
-                    step,
-                    package_id=package_id,
-                    root=root,
-                    selected_version=selected_version,
-                )
-        print("OK: lifecycle-prove passed.")
-        return 0
+        run = ProofRun(
+            package_id=request.package_id,
+            package_version=request.package_version,
+            candidate_index=request.candidate_index,
+            probe=probe,
+            numan=request.numan,
+            nu=request.nu,
+            root=request.root,
+            env=env,
+            check_env=check_env,
+            nu_check=request.nu_check,
+            commands=request.commands,
+        )
+        return _run_proof(run, shim_dir, sys.platform == "win32")
+    except NuIsolationError as exc:
+        print(f"error: could not isolate selected Nu: {exc}", file=sys.stderr)
+        return 2
     except (OSError, ValueError, KeyError, IndexError, subprocess.SubprocessError) as exc:
-        print(f"FAILED lifecycle preflight/run: {exc}", file=sys.stderr)
-        if isinstance(exc, subprocess.CalledProcessError) and exc.stderr:
-            print(exc.stderr, file=sys.stderr)
+        _report_failure(exc)
         return 2
     finally:
-        # Clean up shim directory
-        shutil.rmtree(shim_dir, ignore_errors=True)
+        _cleanup(request.root, shim_dir, request.keep_root)
 
-        if keep_root:
-            print(f"kept root at {root}")
-        else:
-            shutil.rmtree(root, ignore_errors=True)
+
+def _resolve_root(root_arg: Path | None, keep_root: bool) -> tuple[Path, bool]:
+    if root_arg is None:
+        return Path(tempfile.mkdtemp(prefix="numan-lifecycle-prove-")), bool(keep_root)
+    root = root_arg.resolve()
+    if not root.exists():
+        root.mkdir(parents=True, exist_ok=True)
+        return root, True
+    if not root.is_dir():
+        raise ValueError(f"--root exists but is not a directory: {root}")
+    if any(root.iterdir()):
+        raise ValueError(f"--root directory must be empty: {root}")
+    return root, True
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description=(
-            "Stage 1 lifecycle-prove: search→info→install→activate→doctor→"
-            "list→deactivate→remove→gc on a temp Numan root"
-        )
-    )
-    parser.add_argument(
-        "--package",
-        required=True,
-        help="Package id (owner/name), e.g. FMotalleb/nu_plugin_desktop_notifications",
-    )
-    parser.add_argument(
-        "--numan",
-        type=Path,
-        default=None,
-        help="Path to numan binary (default: numan on PATH)",
-    )
-    parser.add_argument(
-        "--nu",
-        type=Path,
-        default=None,
-        help="Path to nu binary (default: nu on PATH); prepended to PATH for init",
-    )
-    parser.add_argument(
-        "--root",
-        type=Path,
-        default=None,
-        help="Numan root to use (default: fresh temp dir, deleted on success/fail)",
-    )
-    parser.add_argument(
-        "--keep-root",
-        action="store_true",
-        help="Do not delete the temp root after the run",
-    )
-    parser.add_argument("--candidate-index", type=Path, help="Prove this local candidate through a loopback registry signed with an ephemeral key; never uses production keys")
-    parser.add_argument("--package-version", help="Install and prove this exact catalog version")
-    parser.add_argument(
-        "--forward-env",
-        action="append",
-        default=[],
-        metavar="NAME",
-        help=(
-            "Forward this caller environment variable to the post-activation Nu "
-            "check only; repeatable. Values are never printed."
-        ),
-    )
-    parser.add_argument(
-        "--nu-check",
-        help=(
-            "Exact Nushell command to run after activation and before doctor; "
-            "a nonzero exit fails the lifecycle proof. Must not contain credential "
-            "literals (use --forward-env instead)."
-        ),
-    )
-    args = parser.parse_args(argv)
+    args = build_parser().parse_args(argv)
+
+    try:
+        commands = parse_commands_input(args.commands_json)
+    except ValueError as exc:
+        print(f"error: invalid --commands-json: {exc}", file=sys.stderr)
+        return 2
 
     try:
         validate_package_id(args.package.strip())
@@ -720,35 +790,25 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    if args.root is not None:
-        root = args.root.resolve()
-        if root.exists():
-            if not root.is_dir():
-                print(f"error: --root exists but is not a directory: {root}", file=sys.stderr)
-                return 2
-            # Reject non-empty existing directories
-            if any(root.iterdir()):
-                print(f"error: --root directory must be empty: {root}", file=sys.stderr)
-                return 2
-        else:
-            # Create the directory if it doesn't exist
-            root.mkdir(parents=True, exist_ok=True)
-        # Never delete a caller-supplied root.
-        keep_root = True
-    else:
-        root = Path(tempfile.mkdtemp(prefix="numan-lifecycle-prove-"))
-        keep_root = bool(args.keep_root)
+    try:
+        root, keep_root = _resolve_root(args.root, args.keep_root)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
     return prove(
-        args.package.strip(),
-        numan=numan,
-        nu=nu,
-        root=root,
-        keep_root=keep_root,
-        candidate_index=args.candidate_index.resolve() if args.candidate_index else None,
-        package_version=args.package_version,
-        forward_env=tuple(args.forward_env),
-        nu_check=args.nu_check,
+        ProofRequest(
+            package_id=args.package.strip(),
+            numan=numan,
+            nu=nu,
+            root=root,
+            keep_root=keep_root,
+            candidate_index=args.candidate_index.resolve() if args.candidate_index else None,
+            package_version=args.package_version,
+            forward_env=tuple(args.forward_env),
+            nu_check=args.nu_check,
+            commands=commands,
+        )
     )
 
 

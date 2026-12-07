@@ -2,7 +2,7 @@
 
 _Auto-generated from `registry/index.json`. Do not hand-edit._
 
-Generated: `2026-11-02T07:51:19Z` · Index `updated_at`: `2026-11-02T07:51:19Z` · `registry_revision`: `seed-2026-07-02`
+Generated: `2026-11-12T14:03:58Z` · Index `updated_at`: `2026-11-12T14:03:58Z` · `registry_revision`: `seed-2026-07-02`
 
 This is the **master list** of packages in the committed `registry/index.json` (in-tree; the public CDN updates after production signing/publish) and the Nu constraint on each package's **latest** version. For demand-ranked *plugin candidates* not yet in the registry, see [`numan-plugins/docs/backlog.json`](https://github.com/numan-cli/numan-plugins/blob/main/docs/backlog.json). For intake workflow status, see [`intake-candidates.md`](intake-candidates.md).
 
@@ -22,7 +22,7 @@ Nu band is a coarse label from the constraint **lower bound** (`>=0.114` / `>0.1
 | `alex-kattathra-johnson/nu_plugin_ws` | plugin | 1.0.6 | `>=0.107.0 <0.108.0` | other | mac,win,linux | upstream | 1 |
 | `amasialabs/nushell-modules` | module | 0.5.24 | `>=0.116.0 <0.117.0` | other | — | ci-built | 1 |
 | `amtoine/nu-git-manager` | module | 0.8.0 | `>=0.92.0` | other | — | mirror | 1 |
-| `amtoine/nu-git-manager-sugar` | module | 0.8.0 | `>=0.92.0` | other | — | mirror | 2 |
+| `amtoine/nu-git-manager-sugar` | module | 0.7.0 | `>=0.92.0` | other | — | mirror | 1 |
 | `ArmoredPony/nu-digital-rain` | script | 0.1.0-6602c6a | `>=0.114.0 <0.115.0` | 0.114 | — | mirror | 1 |
 | `b4nst/nu_plugin_format_pcap` | plugin | 0.1.0 | `>=0.101.0 <0.102.0` | other | mac,linux,win | upstream | 1 |
 | `cptpiepmatz/nu_plugin_highlight` | plugin | 1.4.17 | `>=0.115.0 <0.116.0` | other | mac,linux,win | ci-built | 3 |

@@ -142,7 +142,16 @@ class CandidateLifecycleTests(unittest.TestCase):
                 return subprocess.CompletedProcess([], 0)
 
             with mock.patch.object(self.mod, "probe_isolated_nu", return_value={"version": "0.114.1"}), mock.patch.object(self.mod, "sha256_file", return_value="a" * 64), mock.patch.object(self.mod, "prepare_nu_search_dir", side_effect=lambda _nu, directory: directory), mock.patch.object(self.mod, "run_step", side_effect=run):
-                status = self.mod.prove("owner/pkg", numan=Path("numan"), nu=Path("nu"), root=root, keep_root=True, candidate_index=index)
+                status = self.mod.prove(
+                    self.mod.ProofRequest(
+                        package_id="owner/pkg",
+                        numan=Path("numan"),
+                        nu=Path("nu"),
+                        root=root,
+                        keep_root=True,
+                        candidate_index=index,
+                    )
+                )
             self.assertEqual(status, 2)
             self.assertNotIn("activate", calls)
             self.assertIn("add signed candidate registry", calls)
