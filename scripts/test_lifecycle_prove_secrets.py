@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -96,6 +97,25 @@ class LifecycleSecretHandlingTests(unittest.TestCase):
         self.assertEqual(
             str(ctx.exception), "requested environment variable is not set"
         )
+
+    def test_nu_check_decodes_utf8_output_independent_of_locale(self):
+        command = 'import sys; sys.stdout.buffer.write("Москва".encode("utf-8"))'
+        with (
+            mock.patch.object(
+                LIFECYCLE_PROVE.subprocess,
+                "run",
+                wraps=LIFECYCLE_PROVE.subprocess.run,
+            ) as run,
+            mock.patch("builtins.print") as mock_print,
+        ):
+            result = LIFECYCLE_PROVE.run_nu_check(
+                command,
+                nu=Path(sys.executable),
+                env=os.environ.copy(),
+            )
+        self.assertEqual(result.stdout, "Москва")
+        mock_print.assert_any_call("Москва", end="", flush=True)
+        self.assertEqual(run.call_args.kwargs["encoding"], "utf-8")
 
 
 if __name__ == "__main__":

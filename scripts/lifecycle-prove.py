@@ -238,6 +238,7 @@ def run_nu_check(
             [str(nu), "-c", command],
             env=env,
             text=True,
+            encoding="utf-8",
             capture_output=True,
             check=False,
             timeout=300,
