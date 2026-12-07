@@ -279,7 +279,7 @@ def forward_environment(names: list[str] | tuple[str, ...]) -> dict[str, str]:
         if name.upper() in _RESERVED_ENV:
             raise ValueError(f"refusing to forward reserved environment variable: {name}")
         if name not in os.environ:
-            raise ValueError("requested environment variable is not set")
+            raise ValueError(f"requested environment variable is not set: {name}")
         forwarded[name] = os.environ[name]
     return forwarded
 
