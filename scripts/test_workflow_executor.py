@@ -287,7 +287,9 @@ class EnvironmentExecutionTests(unittest.TestCase):
             )
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, f"hello world\n$(touch {marker})\n")
+        self.assertEqual(
+            result.stdout.splitlines(), ["hello world", f"$(touch {marker})"]
+        )
         self.assertFalse(marker.exists())
 
     def test_github_env_rejects_multiline_format_explicitly(self):
