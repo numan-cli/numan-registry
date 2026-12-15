@@ -564,6 +564,7 @@ jobs:
               PROVEN="${PROVEN}${PROVEN:+,}${pkg}"
               python scripts/watch_lifecycle_proofs.py record \
                 --spec "$spec_file" --package "$pkg" --os linux --arch "$PROOF_ARCH" \
+                --candidate-index "$CANDIDATE" \
                 --nu-version "$TARGET_NU" \
                 --evidence-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
                 --records "$PROOFS"
@@ -655,7 +656,7 @@ jobs:
             & python scripts/lifecycle-prove.py --package $pkg --package-version $version --candidate-index $candidate --numan (Get-Command numan).Source --nu (Get-Command nu).Source
             if ($LASTEXITCODE -eq 0) {
               $proven += $pkg
-              & python scripts/watch_lifecycle_proofs.py record --spec $specFile --package $pkg --os windows --arch $env:PROOF_ARCH --nu-version $env:TARGET_NU --evidence-url "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID" --records $proofsPath
+              & python scripts/watch_lifecycle_proofs.py record --spec $specFile --package $pkg --os windows --arch $env:PROOF_ARCH --candidate-index $candidate --nu-version $env:TARGET_NU --evidence-url "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID" --records $proofsPath
               if ($LASTEXITCODE -ne 0) { throw "Could not record Windows proof for $pkg" }
               Write-Host "PROVED $pkg"
             } else { Write-Host "PROOF FAILED $pkg (stays for human review)" }
