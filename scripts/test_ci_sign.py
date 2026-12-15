@@ -300,7 +300,14 @@ class ProductionLifecycleProofGateTests(unittest.TestCase):
         self.assertIn("'failed'", stderr)
 
     def test_rejects_passed_proof_without_usable_commands(self):
-        for commands in (None, [], ["install", "  "]):
+        for commands in (
+            None,
+            [],
+            ["install", "  "],
+            ["init"],
+            ["init", "install", "remove", "gc"],
+            ["init", "install", "activate", "remove", "deactivate", "gc"],
+        ):
             with self.subTest(commands=commands):
                 package = self._package(
                     proofs=[self._proof(commands=commands)]
@@ -310,19 +317,6 @@ class ProductionLifecycleProofGateTests(unittest.TestCase):
                 self.assertEqual(rc, 1)
                 self.assertFalse(signed)
                 self.assertIn("no usable successful proof", stderr)
-                self.assertIn("required lifecycle commands in order", stderr)
-
-    def test_rejects_incomplete_or_reordered_lifecycle_proofs(self):
-        for commands in (
-            ("init",),
-            ("init", "install", "remove", "gc"),
-            ("init", "install", "activate", "remove", "deactivate", "gc"),
-        ):
-            with self.subTest(commands=commands):
-                package = self._package(proofs=[self._proof(commands=commands)])
-                rc, signed, _stdout, stderr = self._run(self._index(package))
-                self.assertEqual(rc, 1)
-                self.assertFalse(signed)
                 self.assertIn("required lifecycle commands in order", stderr)
 
     def test_legacy_failed_proof_without_commands_does_not_block_valid_proof(self):
