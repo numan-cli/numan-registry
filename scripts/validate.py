@@ -179,6 +179,10 @@ def lifecycle_evidence_errors(index, *, allow_missing=False):
                     errors.append(
                         f"{label}: provisional versions cannot list verified_with"
                     )
+                    continue
+            # Terminal yanked versions may omit lifecycle proof. If a proof is
+            # retained, still validate it against the declared Nu range.
+            if "yanked" in version and "verified_with" not in version:
                 continue
             activatable = package.get("type") == "plugin" or "activation" in version
             if not activatable:
@@ -216,6 +220,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "Allow missing verified_with for staging only; malformed or "
             "incompatible evidence still fails"
         ),
+    )
+    parser.add_argument(
+        "--skip-lifecycle-evidence",
+        action="store_true",
+        help="Validate schema without lifecycle evidence on an unfiltered source index",
     )
     return parser.parse_args(argv)
 
@@ -343,7 +352,7 @@ def main(argv: list[str] | None = None) -> int:
     if index is None:
         return 1
 
-    if _validate_schema_step(index, args.schema, errors):
+    if _validate_schema_step(index, args.schema, errors) and not args.skip_lifecycle_evidence:
         _validate_lifecycle_step(
             index,
             allow_missing=args.allow_provisional_lifecycle,

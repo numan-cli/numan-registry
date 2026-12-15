@@ -15,18 +15,27 @@ def package(name, version):
 
 
 class PrepareStagingTests(unittest.TestCase):
+    def assert_production_version_evidence(self, package, version):
+        provisional = version.get("evidence_tier") == "provisional"
+        if provisional:
+            self.assertFalse(version.get("verified_with"), package["id"])
+            self.assertTrue(version.get("deferral_reason"), package["id"])
+        if version.get("yanked"):
+            self.assertTrue(version["yanked"].get("reason_code"), package["id"])
+            self.assertTrue(version["yanked"].get("evidence_url"), package["id"])
+            return
+        if provisional:
+            return
+        if package["type"] == "plugin" or version.get("activation", {}).get("kind") == "nu-module":
+            self.assertTrue(version.get("verified_with"), package["id"])
+
     def test_committed_production_and_provisional_catalogs_respect_evidence_boundary(self):
         root = Path(__file__).resolve().parent.parent
         production = json.loads((root / "registry/index.json").read_text(encoding="utf-8"))
         provisional = json.loads((root / "registry/provisional.json").read_text(encoding="utf-8"))
         for package in production["packages"]:
             for version in package["versions"]:
-                if version.get("evidence_tier") == "provisional":
-                    self.assertFalse(version.get("verified_with"), package["id"])
-                    self.assertTrue(version.get("deferral_reason"), package["id"])
-                    continue
-                if package["type"] == "plugin" or version.get("activation", {}).get("kind") == "nu-module":
-                    self.assertTrue(version.get("verified_with"), package["id"])
+                self.assert_production_version_evidence(package, version)
         for package in provisional["packages"]:
             for version in package["versions"]:
                 self.assertEqual(version["evidence_tier"], "provisional")
@@ -43,6 +52,47 @@ class PrepareStagingTests(unittest.TestCase):
         before = copy.deepcopy((production, pending))
         merged = staging.merge_catalogs(production, pending)
         self.assertEqual(len(merged["packages"]), 2)
+        self.assertEqual((production, pending), before)
+
+    def test_staging_filters_withdrawn_versions_but_keeps_provisional_candidates(self):
+        withdrawn_only = package("withdrawn-only", "1.0.0")
+        withdrawn_only["versions"][0]["yanked"] = {
+            "reason_code": "archived-upstream",
+            "evidence_url": "https://example.com/evidence",
+        }
+        mixed = package("mixed", "1.0.0")
+        mixed["versions"].append({
+            "version": "2.0.0",
+            "yanked": {
+                "reason_code": "archived-upstream",
+                "evidence_url": "https://example.com/evidence",
+            },
+        })
+        production = {"schema_version": 1, "packages": [withdrawn_only, mixed]}
+
+        provisional = package("candidate", "1.0.0")
+        provisional["versions"][0].update({
+            "evidence_tier": "provisional",
+            "deferral_reason": "proof pending",
+        })
+        provisional_withdrawn = package("withdrawn-candidate", "1.0.0")
+        provisional_withdrawn["versions"][0]["yanked"] = {
+            "reason_code": "archived-upstream",
+            "evidence_url": "https://example.com/evidence",
+        }
+        pending = {
+            "schema_version": 1,
+            "packages": [provisional, provisional_withdrawn],
+        }
+        before = copy.deepcopy((production, pending))
+
+        merged = staging.merge_catalogs(production, pending)
+        by_name = {p["id"]["name"]: p for p in merged["packages"]}
+
+        self.assertNotIn("withdrawn-only", by_name)
+        self.assertNotIn("withdrawn-candidate", by_name)
+        self.assertEqual([v["version"] for v in by_name["mixed"]["versions"]], ["1.0.0"])
+        self.assertEqual(by_name["candidate"]["versions"][0]["evidence_tier"], "provisional")
         self.assertEqual((production, pending), before)
 
     def test_new_versions_append_but_existing_versions_cannot_be_replaced(self):

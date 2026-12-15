@@ -338,13 +338,13 @@ for Nu 0.114.1.
 `evidence_tier: provisional` before production signing, so they cannot claim a
 lifecycle pass.
 
-The three remaining 2026-11-11 failures remain `evidence_tier: provisional` in
-`registry/index.json`, with their failed proof records and concrete deferral
-reasons. `nu_plugin_net` and `nu_plugin_dns` were restored to
+The three remaining 2026-11-11 failures retain `evidence_tier: provisional`
+and are marked `yanked` in `registry/index.json`, with their failed proof
+records and concrete deferral reasons. `nu_plugin_net` and `nu_plugin_dns` were restored to
 `evidence_tier: proven` after their Linux x86_64 proofs passed. The triage
 record is in
 [`evidence/2026-11-11-lifecycle/triage.json`](evidence/2026-11-11-lifecycle/triage.json).
-`scripts/materialize_candidate.py` excludes provisional versions, so they
+`scripts/materialize_candidate.py` excludes yanked and provisional versions, so they
 cannot claim a production lifecycle pass and do not block signing. The earlier
 `dead10ck/nu_plugin_dns@4.0.11` candidate remains in
 `registry/provisional.json`. Staging combines both catalogs using
