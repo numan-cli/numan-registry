@@ -156,14 +156,23 @@ class WorkflowSafetyTests(unittest.TestCase):
             "python scripts/validate.py --index registry/index.json --schema "
             "schemas/index-v1.json --skip-signature --skip-artifacts --skip-lifecycle-evidence"
         )
-        candidate_validation = (
+        candidate_validation_prefix = (
             "python scripts/validate.py --index registry/index.json --schema "
             "schemas/index-v1.json --skip-signature"
         )
         self.assertIn("materialize_candidate.py", validate)
         self.assertIn("materialize_candidate.py", publish)
         self.assertIn(source_validation, validate)
-        candidate_validation_position = validate.rindex(candidate_validation)
+        candidate_commands = [
+            line.strip()
+            for line in validate[validate.index("materialize_candidate.py"):].splitlines()
+            if line.strip().startswith(candidate_validation_prefix)
+        ]
+        self.assertEqual(len(candidate_commands), 1)
+        candidate_validation = candidate_commands[0]
+        candidate_validation_position = validate.index(
+            candidate_validation, validate.index("materialize_candidate.py")
+        )
         self.assertLess(
             validate.index(source_validation), validate.index("materialize_candidate.py")
         )
@@ -175,11 +184,21 @@ class WorkflowSafetyTests(unittest.TestCase):
             candidate_validation_position,
         )
         self.assertNotIn("--skip-lifecycle-evidence", candidate_validation)
+        self.assertNotIn("--skip-artifacts", candidate_validation)
         self.assertLess(publish.index("materialize_candidate.py"), publish.index("ci-sign.py"))
         self.assertLess(
             publish.index('cp "${RUNNER_TEMP}/materialized-index.json"'),
             publish.index("ci-sign.py"),
         )
+        signed_commands = [
+            line.strip()
+            for line in publish[publish.index("ci-sign.py"):].splitlines()
+            if line.strip().startswith("python scripts/validate.py ")
+        ]
+        self.assertEqual(len(signed_commands), 1)
+        self.assertNotIn("--skip-lifecycle-evidence", signed_commands[0])
+        self.assertNotIn("--skip-artifacts", signed_commands[0])
+        self.assertNotIn("--skip-signature", signed_commands[0])
         self.assertIn("branches: [main]", text)
         self.assertIn("- 'registry/index.json'", text)
 
