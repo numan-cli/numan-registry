@@ -163,7 +163,7 @@ env:
   PROOF_NU_VERSION: ${{ inputs.nu_version || '0.116.1' }}
   PROOF_TARGETS: ${{ inputs.targets || '["linux/aarch64","macos/aarch64"]' }}
   PROOF_ARTIFACT_PREFIX: ${{ inputs.artifact_prefix || 'lifecycle-proof' }}
-  PROOF_SUMMARY_ARTIFACT: ${{ inputs.artifact_summary_prefix || (inputs.artifact_prefix == 'lifecycle-proof' && 'lifecycle-proofs') || format('{0}-proofs', inputs.artifact_prefix || 'lifecycle-proof') }}
+  PROOF_SUMMARY_ARTIFACT: ${{ inputs.artifact_summary_prefix || ((inputs.artifact_prefix || 'lifecycle-proof') == 'lifecycle-proof' && 'lifecycle-proofs') || format('{0}-proofs', inputs.artifact_prefix) }}
   PROOF_ACTIVATION_KIND: ${{ inputs.activation_kind || '' }}
   PROOF_COMMANDS: ${{ inputs.commands || '' }}
   PROOF_NUMAN_VERSION: ${{ inputs.numan_version || '0.4.0' }}

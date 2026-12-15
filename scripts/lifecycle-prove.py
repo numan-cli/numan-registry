@@ -65,6 +65,7 @@ class ProofRun:
     check_env: dict[str, str]
     nu_check: str | None
     commands: tuple[str, ...] | None
+    explicit_secrets: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -638,7 +639,10 @@ def _check_candidate_version(root: Path, package_id: str, version: dict) -> int:
 
 def _post_step_failure(step: Step, run: ProofRun, version: dict | None) -> int:
     if step.name == "activate" and run.nu_check:
-        check = run_nu_check(run.nu_check, nu=run.nu, env=run.check_env)
+        check = run_nu_check(
+            run.nu_check, nu=run.nu, env=run.check_env,
+            explicit_secrets=run.explicit_secrets,
+        )
         if check.returncode != 0:
             print(f"FAILED at step 'nu check' (exit {check.returncode})", file=sys.stderr)
             return check.returncode
@@ -738,6 +742,7 @@ def prove(request: ProofRequest) -> int:
             check_env=check_env,
             nu_check=request.nu_check,
             commands=request.commands,
+            explicit_secrets=tuple(forwarded_env.values()),
         )
         return _run_proof(run, shim_dir, sys.platform == "win32")
     except NuIsolationError as exc:
