@@ -284,6 +284,9 @@ class PlatformGapWorkflowTests(unittest.TestCase):
         )
         steps = engine["jobs"]["prove"]["steps"]
         by_name = {step.get("name"): step for step in steps if step.get("name")}
+        dependencies = by_name["Install system proof dependencies"]["run"]
+        for package in ("build-essential", "pkg-config", "libssl-dev", "cmake"):
+            self.assertIn(package, dependencies)
         checkout = by_name["Check out Numan source (Windows)"]["with"]["ref"]
         self.assertIn("env.NUMAN_040_SOURCE_SHA", checkout)
         resolve = by_name["Resolve Numan (release asset or source fallback)"]["run"]
