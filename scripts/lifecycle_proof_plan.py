@@ -194,7 +194,8 @@ def _clean_commands(raw: str) -> list[str]:
     return cleaned
 
 
-def _validate_lifecycle_contract(commands: list[str], activation_kind: str) -> None:
+def validate_lifecycle_contract(commands: list[str], activation_kind: str) -> None:
+    """Require the lifecycle steps for a kind in their execution order."""
     required = REQUIRED_COMMANDS_BY_KIND[activation_kind]
     missing = [command for command in required if command not in commands]
     if missing:
@@ -215,7 +216,7 @@ def parse_commands(raw: str | None, activation_kind: str) -> list[str]:
         commands = _commands_for_kind(activation_kind)
     else:
         commands = _clean_commands(raw)
-    _validate_lifecycle_contract(commands, activation_kind)
+    validate_lifecycle_contract(commands, activation_kind)
     return commands
 
 
