@@ -116,8 +116,9 @@ class LifecycleProveExecutionTests(LifecycleProveTestCase):
             step_envs.append((step.name, dict(env)))
             return mock.Mock(returncode=0)
 
-        def fake_check(_command, env, **_kwargs):
+        def fake_check(_command, env, **kwargs):
             check_envs.append(dict(env))
+            self.assertEqual(kwargs["explicit_secrets"], ("shh-secret",))
             return mock.Mock(returncode=0)
 
         with (

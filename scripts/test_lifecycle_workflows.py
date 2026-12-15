@@ -373,6 +373,7 @@ class PlatformGapWorkflowTests(unittest.TestCase):
         self.assertIn("inputs.artifact_summary_prefix", fallback)
         self.assertNotIn("github.event.inputs.artifact_summary_prefix", fallback)
         self.assertIn("'lifecycle-proofs'", fallback)
+        self.assertIn("(inputs.artifact_prefix || 'lifecycle-proof') == 'lifecycle-proof'", fallback)
         self.assertIn("format('{0}-proofs'", fallback)
         self.assertIn("inputs.artifact_prefix", fallback)
 
