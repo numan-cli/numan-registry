@@ -15,25 +15,27 @@ def package(name, version):
 
 
 class PrepareStagingTests(unittest.TestCase):
+    def assert_production_version_evidence(self, package, version):
+        provisional = version.get("evidence_tier") == "provisional"
+        if provisional:
+            self.assertFalse(version.get("verified_with"), package["id"])
+            self.assertTrue(version.get("deferral_reason"), package["id"])
+        if version.get("yanked"):
+            self.assertTrue(version["yanked"].get("reason_code"), package["id"])
+            self.assertTrue(version["yanked"].get("evidence_url"), package["id"])
+            return
+        if provisional:
+            return
+        if package["type"] == "plugin" or version.get("activation", {}).get("kind") == "nu-module":
+            self.assertTrue(version.get("verified_with"), package["id"])
+
     def test_committed_production_and_provisional_catalogs_respect_evidence_boundary(self):
         root = Path(__file__).resolve().parent.parent
         production = json.loads((root / "registry/index.json").read_text(encoding="utf-8"))
         provisional = json.loads((root / "registry/provisional.json").read_text(encoding="utf-8"))
         for package in production["packages"]:
             for version in package["versions"]:
-                if version.get("evidence_tier") == "provisional":
-                    self.assertFalse(version.get("verified_with"), package["id"])
-                    self.assertTrue(version.get("deferral_reason"), package["id"])
-                    if version.get("yanked"):
-                        self.assertTrue(version["yanked"].get("reason_code"), package["id"])
-                        self.assertTrue(version["yanked"].get("evidence_url"), package["id"])
-                    continue
-                if version.get("yanked"):
-                    self.assertTrue(version["yanked"].get("reason_code"), package["id"])
-                    self.assertTrue(version["yanked"].get("evidence_url"), package["id"])
-                    continue
-                if package["type"] == "plugin" or version.get("activation", {}).get("kind") == "nu-module":
-                    self.assertTrue(version.get("verified_with"), package["id"])
+                self.assert_production_version_evidence(package, version)
         for package in provisional["packages"]:
             for version in package["versions"]:
                 self.assertEqual(version["evidence_tier"], "provisional")
