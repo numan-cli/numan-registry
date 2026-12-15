@@ -332,6 +332,38 @@ def prepare_nu_search_dir(
     return shim_dir
 
 
+def _requested_candidate_version(versions, package_id, package_version):
+    version = next((v for v in versions if v["version"] == package_version), None)
+    if version is None:
+        raise ValueError(f"version absent from candidate: {package_version}")
+    if "yanked" in version:
+        raise ValueError(f"requested version is withdrawn: {package_id}@{package_version}")
+    return version
+
+
+def _latest_available_candidate_version(versions, package_id):
+    version = next((v for v in reversed(versions) if "yanked" not in v), None)
+    if version is None:
+        raise ValueError(f"candidate has no non-withdrawn versions: {package_id}")
+    return version
+
+
+def _select_candidate_version(package, package_id, package_version):
+    if package_version:
+        return _requested_candidate_version(
+            package["versions"], package_id, package_version
+        )
+    return _latest_available_candidate_version(package["versions"], package_id)
+
+
+def _validate_module_vendor(package, probe):
+    if package["type"] != "module":
+        return
+    vendor = Path(probe["data_dir"]) / "vendor/autoload"
+    if vendor.resolve() not in [Path(value).resolve() for value in probe["vendor"]]:
+        raise ValueError("Nu does not report the isolated user vendor-autoload target required for modules")
+
+
 def candidate_version(candidate_index, package_id, package_version, probe):
     index = json.loads(candidate_index.read_text(encoding="utf-8"))
     package = next((p for p in index["packages"] if p["id"]["owner"] + "/" + p["id"]["name"] == package_id), None)
@@ -339,15 +371,10 @@ def candidate_version(candidate_index, package_id, package_version, probe):
         raise ValueError(f"package absent from candidate: {package_id}")
     if not package["versions"]:
         raise ValueError(f"candidate has no versions: {package_id}")
-    version = next((v for v in package["versions"] if v["version"] == package_version), None) if package_version else package["versions"][-1]
-    if version is None:
-        raise ValueError(f"version absent from candidate: {package_version}")
+    version = _select_candidate_version(package, package_id, package_version)
     if not matches_nu_constraint(probe["version"], version["nu_version"]):
         raise ValueError(f"Nu {probe['version']} does not satisfy {version['nu_version']}")
-    if package["type"] == "module":
-        vendor = Path(probe["data_dir"]) / "vendor/autoload"
-        if vendor.resolve() not in [Path(value).resolve() for value in probe["vendor"]]:
-            raise ValueError("Nu does not report the isolated user vendor-autoload target required for modules")
+    _validate_module_vendor(package, probe)
     return version
 
 

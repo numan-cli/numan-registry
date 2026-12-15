@@ -88,9 +88,25 @@ jobs:
       - name: Resolve package list
         id: pkgs
         shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_PACKAGES: ${{ inputs.packages }}
         run: |
-          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            $list = "${{ inputs.packages }}"
+          if ($env:EVENT_NAME -eq "workflow_dispatch") {
+            $packages = @(
+              $env:DISPATCH_PACKAGES -split "," |
+                ForEach-Object { $_.Trim() } |
+                Where-Object { $_ }
+            )
+            if ($packages.Count -eq 0) {
+              throw "At least one owner/name package is required"
+            }
+            foreach ($package in $packages) {
+              if ($package -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
+                throw "Invalid package id '$package'; expected owner/name"
+              }
+            }
+            $list = $packages -join ","
           } else {
             $list = "fdncred/nu_plugin_jwalk,fdncred/nu_plugin_strutils,fdncred/nu_plugin_query_git,lizclipse/nu_plugin_ulid,rhino-linux/nu_plugin_nutext"
           }
@@ -99,6 +115,8 @@ jobs:
 
       - name: Run lifecycle-prove for each package
         shell: pwsh
+        env:
+          PACKAGES: ${{ steps.pkgs.outputs.packages }}
         run: |
           $ErrorActionPreference = "Stop"
           $logDir = Join-Path $env:GITHUB_WORKSPACE "artifacts\windows-lifecycle-prove"
@@ -106,7 +124,7 @@ jobs:
           $log = Join-Path $logDir "wave2-lifecycle-prove.log"
           if (Test-Path $log) { Remove-Item $log -Force }
           Add-Content -Path $env:GITHUB_ENV -Value "PROVE_LOG=$log"
-          $packages = "${{ steps.pkgs.outputs.packages }}" -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ }
+          $packages = $env:PACKAGES -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ }
           $numan = (Get-Command numan).Source
           $nu = (Get-Command nu).Source
 

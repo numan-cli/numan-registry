@@ -328,6 +328,8 @@ def build_version_entry(spec, *, deferral_reason=None):
         version_entry["deferral_reason"] = deferral_reason
     if "provenance" in spec:
         version_entry["provenance"] = spec["provenance"]
+    if "yanked" in spec:
+        version_entry["yanked"] = spec["yanked"]
     copy_source_field(spec, version_entry)
     if "activation" in spec:
         check_module_import_mode(spec["artifact"], spec["activation"])
@@ -452,6 +454,8 @@ def validate_spec(spec, *, allow_provisional=False):
         sys.exit(1)
     validate_fork_identity(spec)
     validate_provenance(spec)
+    if "yanked" in spec and "verified_with" not in spec:
+        return
     if spec["type"] == "plugin" or "activation" in spec:
         evidence = spec.get("verified_with")
         evidence_error = lifecycle_evidence_error(spec["nu_version"], evidence)
@@ -478,11 +482,11 @@ def validate_against_schema(index):
         import jsonschema
     except ImportError:
         print(
-            "WARN: 'jsonschema' not installed, skipping schema validation. "
+            "FAIL: 'jsonschema' is required before writing registry/index.json. "
             "Install with: pip install jsonschema",
             file=sys.stderr,
         )
-        return
+        sys.exit(1)
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     jsonschema.validate(index, schema)
     print("OK: resulting index validates against schemas/index-v1.json")

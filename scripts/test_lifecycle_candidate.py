@@ -96,6 +96,32 @@ class CandidateLifecycleTests(unittest.TestCase):
         self.assertEqual(steps["install"], ["install", "owner/pkg@1.0.0-commit"])
         self.assertEqual(steps["activate"], ["activate", "owner/pkg"])
 
+    def test_candidate_version_rejects_withdrawn_and_implicit_selection_skips_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            index = Path(tmp) / "index.json"
+            index.write_text(json.dumps({
+                "packages": [{
+                    "id": {"owner": "owner", "name": "pkg"},
+                    "type": "plugin",
+                    "versions": [
+                        {"version": "1.0.0", "nu_version": "*"},
+                        {"version": "2.0.0", "nu_version": "*", "yanked": {}},
+                    ],
+                }],
+            }))
+            probe = {"version": "0.113.1"}
+
+            with self.assertRaisesRegex(ValueError, "withdrawn"):
+                self.mod.candidate_version(index, "owner/pkg", "2.0.0", probe)
+            selected = self.mod.candidate_version(index, "owner/pkg", None, probe)
+            self.assertEqual(selected["version"], "1.0.0")
+
+            all_withdrawn = json.loads(index.read_text(encoding="utf-8"))
+            all_withdrawn["packages"][0]["versions"][0]["yanked"] = {}
+            index.write_text(json.dumps(all_withdrawn), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "no non-withdrawn versions"):
+                self.mod.candidate_version(index, "owner/pkg", None, probe)
+
     def test_candidate_version_mismatch_cannot_earn_proof(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)

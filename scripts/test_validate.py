@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import copy
 import importlib.util
 import json
 import jsonschema
@@ -22,6 +23,8 @@ SCRIPT = Path(__file__).resolve().parent / "validate.py"
 ROOT = SCRIPT.parent.parent
 if str(SCRIPT.parent) not in sys.path:
     sys.path.insert(0, str(SCRIPT.parent))
+
+import materialize_candidate
 
 
 def load_validate():
@@ -283,6 +286,59 @@ class ValidateMainHelperTests(unittest.TestCase):
             lifecycle_errors.assert_not_called()
             self.assertEqual(code, 1)
 
+    def test_prefilter_schema_check_allows_provisional_source_then_candidate_is_strict(self):
+        production = json.loads((ROOT / "registry" / "index.json").read_text(encoding="utf-8"))
+        provisional = json.loads((ROOT / "registry" / "provisional.json").read_text(encoding="utf-8"))
+        production_ids = {
+            (package["id"]["owner"], package["id"]["name"])
+            for package in production["packages"]
+        }
+        provisional_package = next(
+            package
+            for package in provisional["packages"]
+            if (package["id"]["owner"], package["id"]["name"]) not in production_ids
+            and any(
+                "verified_with" not in version and "yanked" not in version
+                for version in package["versions"]
+            )
+        )
+        source = copy.deepcopy(production)
+        source["packages"].append(copy.deepcopy(provisional_package))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source_path = Path(tmp) / "source.json"
+            candidate_path = Path(tmp) / "candidate.json"
+            source_path.write_text(json.dumps(source), encoding="utf-8")
+            common = [
+                "--schema", str(ROOT / "schemas" / "index-v1.json"),
+                "--skip-signature", "--skip-artifacts",
+            ]
+            source_output = StringIO()
+            with redirect_stdout(source_output):
+                self.assertEqual(
+                    self.validate.main([
+                        "--index", str(source_path), *common, "--skip-lifecycle-evidence",
+                    ]),
+                    0,
+                    source_output.getvalue(),
+                )
+            strict_output = StringIO()
+            with redirect_stdout(strict_output):
+                self.assertEqual(
+                    self.validate.main(["--index", str(source_path), *common]), 1
+                )
+            self.assertIn("verified_with must contain at least one exact Nu version", strict_output.getvalue())
+
+            candidate, _ = materialize_candidate.materialize_candidate(source)
+            candidate_path.write_text(json.dumps(candidate), encoding="utf-8")
+            candidate_output = StringIO()
+            with redirect_stdout(candidate_output):
+                self.assertEqual(
+                    self.validate.main(["--index", str(candidate_path), *common]),
+                    0,
+                    candidate_output.getvalue(),
+                )
+
 
 class CanonicalJsonAndKeyLoadTests(unittest.TestCase):
     @classmethod
@@ -474,6 +530,100 @@ class LifecycleEvidenceErrorsTests(unittest.TestCase):
             ]
         }
         self.assertEqual(self.validate.lifecycle_evidence_errors(index), [])
+
+
+class LifecycleEvidenceYankedTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.validate = VALIDATE
+
+    def test_schema_rejects_null_yanked_metadata(self):
+        index = {
+            "schema_version": 1,
+            "updated_at": "2026-07-29T00:00:00Z",
+            "packages": [
+                {
+                    "id": {"owner": "acme", "name": "pkg"},
+                    "description": "pkg",
+                    "repo": "https://example.com/repo",
+                    "type": "module",
+                    "tags": [],
+                    "versions": [
+                        {
+                            "version": "1.0.0",
+                            "nu_version": "*",
+                            "artifact": {
+                                "kind": "archive",
+                                "url": "https://example.com/pkg.zip",
+                                "sha256": "a" * 64,
+                            },
+                            "yanked": None,
+                        }
+                    ],
+                }
+            ],
+        }
+        with self.assertRaises(jsonschema.ValidationError):
+            self.validate.validate_schema(
+                index, str(ROOT / "schemas" / "index-v1.json")
+            )
+        with tempfile.TemporaryDirectory() as tmp:
+            index_path = Path(tmp) / "index.json"
+            index_path.write_text(json.dumps(index), encoding="utf-8")
+            output = StringIO()
+            with redirect_stdout(output):
+                code = self.validate.main([
+                    "--index", str(index_path),
+                    "--schema", str(ROOT / "schemas" / "index-v1.json"),
+                    "--skip-signature", "--skip-artifacts", "--skip-lifecycle-evidence",
+                ])
+            self.assertEqual(code, 1)
+            self.assertIn("FAIL: schema validation:", output.getvalue())
+
+    def test_yanked_version_without_evidence_is_terminal(self):
+        index = {
+            "packages": [
+                {
+                    "id": {"owner": "acme", "name": "pkg"},
+                    "type": "plugin",
+                    "versions": [
+                        {
+                            "version": "1.0.0",
+                            "nu_version": ">=0.78.0 <0.79.0",
+                            "yanked": {
+                                "reason_code": "nu-plugin-protocol-mismatch",
+                                "evidence_url": "https://example.com/evidence",
+                            },
+                        }
+                    ],
+                }
+            ]
+        }
+        self.assertEqual(self.validate.lifecycle_evidence_errors(index), [])
+
+    def test_yanked_version_with_incompatible_evidence_still_fails(self):
+        index = {
+            "packages": [
+                {
+                    "id": {"owner": "acme", "name": "pkg"},
+                    "type": "plugin",
+                    "versions": [
+                        {
+                            "version": "1.0.0",
+                            "nu_version": ">=0.78.0 <0.79.0",
+                            "verified_with": ["0.107.0"],
+                            "yanked": {
+                                "reason_code": "nu-plugin-protocol-mismatch",
+                                "evidence_url": "https://example.com/evidence",
+                            },
+                        }
+                    ],
+                }
+            ]
+        }
+        errors = self.validate.lifecycle_evidence_errors(index)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("0.107.0", errors[0])
 
 
 class CollectArtifactUrlsTests(unittest.TestCase):
