@@ -17,6 +17,7 @@ import json
 import sys
 
 from nu_version_constraint import matches_nu_constraint
+from lifecycle_proof_plan import infer_activation_kind, validate_lifecycle_contract
 
 PROOF_POLICY_SUMMARY = (
     "activatable = package.type == 'plugin' or version.activation present; "
@@ -61,23 +62,29 @@ def _proof_requirement(constraint):
     )
 
 
-def _usable_commands(proof):
-    """Whether a passing proof records at least one non-empty lifecycle step."""
+def _usable_commands(proof, activation_kind):
+    """Whether a passing proof records the required lifecycle in order."""
     commands = proof.get("commands")
-    return (
-        isinstance(commands, list)
-        and bool(commands)
-        and all(isinstance(command, str) and command.strip() for command in commands)
-    )
+    if not isinstance(commands, list) or not all(
+        isinstance(command, str) and command.strip() for command in commands
+    ):
+        return False
+    if len(set(commands)) != len(commands):
+        return False
+    try:
+        validate_lifecycle_contract(commands, activation_kind)
+    except (KeyError, ValueError):
+        return False
+    return True
 
 
-def _successful_proofs(proofs):
+def _successful_proofs(proofs, activation_kind):
     return [
         proof
         for proof in proofs
         if isinstance(proof, dict)
         and proof.get("result") == "passed"
-        and _usable_commands(proof)
+        and _usable_commands(proof, activation_kind)
     ]
 
 
@@ -90,7 +97,7 @@ def _no_successful_proof_error(proofs, required):
     if passing:
         return (
             "version.proofs has no usable successful proof: passing proof records "
-            f"must list at least one non-empty command; {required}"
+            f"must list the required lifecycle commands in order; {required}"
         )
     results = sorted(
         {
@@ -138,7 +145,7 @@ def _no_matching_proof_error(constraint, successful, unusable):
     )
 
 
-def proof_coverage_error(version):
+def proof_coverage_error(version, activation_kind):
     """Return why a version's proofs do not cover its Nu range, or None."""
     proofs = version.get("proofs")
     constraint = version.get("nu_version")
@@ -147,7 +154,7 @@ def proof_coverage_error(version):
     if not isinstance(proofs, list) or not proofs:
         return f"no lifecycle proofs: version.proofs is absent or empty; {required}"
 
-    successful = _successful_proofs(proofs)
+    successful = _successful_proofs(proofs, activation_kind)
     if not successful:
         return _no_successful_proof_error(proofs, required)
 
@@ -168,7 +175,7 @@ def _version_proof_error(package, version):
     source = activation_source(package, version)
     if source is None:
         return 0, None
-    error = proof_coverage_error(version)
+    error = proof_coverage_error(version, infer_activation_kind(package, version))
     if error is None:
         return 1, None
     return 1, (

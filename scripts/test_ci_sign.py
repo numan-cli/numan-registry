@@ -229,7 +229,7 @@ class ProductionLifecycleProofGateTests(unittest.TestCase):
         *,
         nu_version="0.113.1",
         result="passed",
-        commands=("install", "activate", "doctor"),
+        commands=("init", "install", "activate", "doctor", "deactivate", "remove", "gc"),
     ):
         proof = {
             "os": "linux",
@@ -310,7 +310,20 @@ class ProductionLifecycleProofGateTests(unittest.TestCase):
                 self.assertEqual(rc, 1)
                 self.assertFalse(signed)
                 self.assertIn("no usable successful proof", stderr)
-                self.assertIn("at least one non-empty command", stderr)
+                self.assertIn("required lifecycle commands in order", stderr)
+
+    def test_rejects_incomplete_or_reordered_lifecycle_proofs(self):
+        for commands in (
+            ("init",),
+            ("init", "install", "remove", "gc"),
+            ("init", "install", "activate", "remove", "deactivate", "gc"),
+        ):
+            with self.subTest(commands=commands):
+                package = self._package(proofs=[self._proof(commands=commands)])
+                rc, signed, _stdout, stderr = self._run(self._index(package))
+                self.assertEqual(rc, 1)
+                self.assertFalse(signed)
+                self.assertIn("required lifecycle commands in order", stderr)
 
     def test_legacy_failed_proof_without_commands_does_not_block_valid_proof(self):
         package = self._package(
