@@ -28,8 +28,12 @@ job resolves the target matrix and command sequence. Linux and macOS proof jobs
 verify the Nu archive against upstream `Nu-SHA256SUMS`. Numan release archives
 are accepted only after the workflow verifies the detached Ed25519 signature
 on `SHA256SUMS` using its pinned Numan release key, then verifies the archive
-hash. If a Numan platform asset is absent, the job builds the requested source
-tag. Windows downloads the Nu zip, checks its hash against upstream
+hash. The default Numan v0.4.0 builds from commit
+`5af33b3756de3d1f9cff631989d9d9e62e215f2f` because its published signature
+does not verify with the embedded release key. The workflow checks the source
+tag against that commit before building on Unix; Windows checks out the commit
+directly. Other versions build from the requested source tag if a platform asset
+is absent. Windows downloads the Nu zip, checks its hash against upstream
 `Nu-SHA256SUMS`, and runs the `nu.exe` extracted from that verified archive; it
 builds Numan from the requested source tag with `cargo build --locked
 --release`. Each target emits a log plus an index-format proof record, and the

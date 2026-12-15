@@ -272,6 +272,25 @@ class PlatformGapWorkflowTests(unittest.TestCase):
                     f"{job_name} package/Nu/target tuple drifted",
                 )
 
+    def test_default_numan_build_uses_pinned_source_and_other_assets_require_signatures(self):
+        engine = check_workflows.load_workflow(
+            (self.root / ".github" / "workflows" / "lifecycle-proof.yml").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertEqual(
+            engine["env"]["NUMAN_040_SOURCE_SHA"],
+            "5af33b3756de3d1f9cff631989d9d9e62e215f2f",
+        )
+        steps = engine["jobs"]["prove"]["steps"]
+        by_name = {step.get("name"): step for step in steps if step.get("name")}
+        checkout = by_name["Check out Numan source (Windows)"]["with"]["ref"]
+        self.assertIn("env.NUMAN_040_SOURCE_SHA", checkout)
+        resolve = by_name["Resolve Numan (release asset or source fallback)"]["run"]
+        self.assertIn('[ "${NUMAN_REPO}" = numan-cli/numan ] && [ "${NUMAN_VERSION}" = 0.4.0 ]', resolve)
+        self.assertIn('[ "${source_sha}" != "${NUMAN_040_SOURCE_SHA}" ]', resolve)
+        self.assertIn("Ed25519PublicKey.from_public_bytes(public_key).verify", resolve)
+
     def test_engine_has_windows_proof_steps_and_conditions(self):
         engine = check_workflows.load_workflow(
             (self.root / ".github" / "workflows" / "lifecycle-proof.yml").read_text(

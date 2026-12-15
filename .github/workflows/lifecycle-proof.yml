@@ -170,6 +170,9 @@ env:
   PROOF_NUMAN_REPO: ${{ inputs.numan_repo || 'numan-cli/numan' }}
   # Pinned from numan-cli/numan v0.4.0 src/cmd/self_update.rs; verify upstream key rotations before changing.
   NUMAN_RELEASE_PUBLIC_KEY_B64: ZyxTCLZyE1xDNnxiHmkSlUe8Y1IIvFoT+XR/+PgVcpw=
+  # The v0.4.0 release signature fails with the embedded key. Build this
+  # reviewed release commit instead; other releases still require verification.
+  NUMAN_040_SOURCE_SHA: 5af33b3756de3d1f9cff631989d9d9e62e215f2f
   PROOF_REGISTRY_REPOSITORY: ${{ inputs.registry_repository || '' }}
   PROOF_REGISTRY_REF: ${{ inputs.registry_ref || '' }}
   PROOF_REGISTRY_CHECKOUT: ${{ inputs.registry_checkout || '.' }}
@@ -358,7 +361,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.NUMAN_REPO }}
-          ref: ${{ format('v{0}', env.NUMAN_VERSION) }}
+          ref: ${{ (env.NUMAN_REPO == 'numan-cli/numan' && env.NUMAN_VERSION == '0.4.0' && env.NUMAN_040_SOURCE_SHA) || format('v{0}', env.NUMAN_VERSION) }}
           path: _numan
           persist-credentials: false
 
@@ -368,6 +371,7 @@ jobs:
         working-directory: _numan
         run: |
           $ErrorActionPreference = "Stop"
+          Write-Host "Numan source commit: $(git rev-parse HEAD)"
           cargo build --locked --release
           if ($LASTEXITCODE -ne 0) {
             throw "cargo build failed with exit code $LASTEXITCODE"
@@ -559,17 +563,20 @@ jobs:
           sums="${RUNNER_TEMP}/numan-SHA256SUMS"
           signature="${RUNNER_TEMP}/numan-SHA256SUMS.sig"
           release_json="${RUNNER_TEMP}/numan-release.json"
-          release_status="$(curl -sS -o "${release_json}" -w '%{http_code}' \
-            -H 'Accept: application/vnd.github+json' \
-            -H 'X-GitHub-Api-Version: 2022-11-28' "${release_api}")"
-          has_release_assets=1
-          if [ "${release_status}" = 404 ]; then
-            has_release_assets=0
-          elif [ "${release_status}" != 200 ]; then
-            echo "GitHub release lookup failed with HTTP ${release_status}" >&2
-            exit 1
+          has_release_assets=0
+          if [ "${NUMAN_REPO}" = numan-cli/numan ] && [ "${NUMAN_VERSION}" = 0.4.0 ]; then
+            echo "Building pinned Numan v0.4.0 source; published release signature is invalid"
           else
-            asset_count="$(python - "${release_json}" <<'PY'
+            release_status="$(curl -sS -o "${release_json}" -w '%{http_code}' \
+              -H 'Accept: application/vnd.github+json' \
+              -H 'X-GitHub-Api-Version: 2022-11-28' "${release_api}")"
+            if [ "${release_status}" = 404 ]; then
+              has_release_assets=0
+            elif [ "${release_status}" != 200 ]; then
+              echo "GitHub release lookup failed with HTTP ${release_status}" >&2
+              exit 1
+            else
+              asset_count="$(python - "${release_json}" <<'PY'
           import json
           import pathlib
           import sys
@@ -581,12 +588,19 @@ jobs:
           print(len(assets))
           PY
           )"
-            if [ "${asset_count}" -eq 0 ]; then has_release_assets=0; fi
+              if [ "${asset_count}" -gt 0 ]; then has_release_assets=1; fi
+            fi
           fi
 
           build_from_source() {
-            echo "No Numan release assets for v${NUMAN_VERSION}; building from source"
+            echo "Building Numan v${NUMAN_VERSION} from source"
             git clone --depth 1 --branch "v${NUMAN_VERSION}" "https://github.com/${NUMAN_REPO}.git" "${RUNNER_TEMP}/numan-src"
+            source_sha="$(git -C "${RUNNER_TEMP}/numan-src" rev-parse HEAD)"
+            if [ "${NUMAN_REPO}" = numan-cli/numan ] && [ "${NUMAN_VERSION}" = 0.4.0 ] && [ "${source_sha}" != "${NUMAN_040_SOURCE_SHA}" ]; then
+              echo "Numan v0.4.0 source commit differs from the pinned commit" >&2
+              exit 1
+            fi
+            echo "Numan source commit: ${source_sha}"
             cargo build --locked --manifest-path "${RUNNER_TEMP}/numan-src/Cargo.toml" --target-dir "${RUNNER_TEMP}/numan-build"
             NUMAN_PATH="${RUNNER_TEMP}/numan-build/debug/numan"
             test -x "${NUMAN_PATH}"
