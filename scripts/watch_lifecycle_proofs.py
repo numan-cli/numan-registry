@@ -62,18 +62,17 @@ def _https_url(value: object) -> bool:
 def _validate_proof(proof: object, expected_os: str, nu_version: str) -> dict:
     if not isinstance(proof, dict):
         raise ValueError("proof record must be an object")
-    if proof.get("os") != expected_os:
-        raise ValueError(f"expected a {expected_os} proof record")
-    if proof.get("arch") not in ARCH_VALUES:
-        raise ValueError("proof record has an unsupported architecture")
-    if proof.get("nu_version") != nu_version:
-        raise ValueError("proof record Nu version does not match the requested version")
-    if proof.get("result") != "passed":
-        raise ValueError("only successful lifecycle runs can be attached")
-    if not _valid_timestamp(proof.get("timestamp")):
-        raise ValueError("proof timestamp must be an ISO-8601 date-time with a timezone")
-    if not _https_url(proof.get("evidence_url")):
-        raise ValueError("proof evidence_url must be an HTTPS URL")
+    checks = (
+        (proof.get("os") == expected_os, f"expected a {expected_os} proof record"),
+        (proof.get("arch") in ARCH_VALUES, "proof record has an unsupported architecture"),
+        (proof.get("nu_version") == nu_version, "proof record Nu version does not match the requested version"),
+        (proof.get("result") == "passed", "only successful lifecycle runs can be attached"),
+        (_valid_timestamp(proof.get("timestamp")), "proof timestamp must be an ISO-8601 date-time with a timezone"),
+        (_https_url(proof.get("evidence_url")), "proof evidence_url must be an HTTPS URL"),
+    )
+    for valid, message in checks:
+        if not valid:
+            raise ValueError(message)
     return proof
 
 
@@ -100,14 +99,21 @@ def _validate_artifact(artifact: dict) -> dict:
     return artifact
 
 
+def _package_entry(index: dict, package: str) -> dict:
+    return next((
+        entry for entry in index["packages"]
+        if f'{entry["id"]["owner"]}/{entry["id"]["name"]}' == package
+    ), {})
+
+
+def _version_entry(package: dict, version: str) -> dict:
+    return next((entry for entry in package.get("versions", []) if entry["version"] == version), {})
+
+
 def _tested_artifact(index_path: Path, package: str, version: str) -> dict:
-    index = _read_json(index_path)
-    for entry in index["packages"]:
-        if "/".join((entry["id"]["owner"], entry["id"]["name"])) != package:
-            continue
-        for candidate in entry["versions"]:
-            if candidate["version"] == version:
-                return _validate_artifact(candidate["artifact"])
+    entry = _version_entry(_package_entry(_read_json(index_path), package), version)
+    if entry:
+        return _validate_artifact(entry["artifact"])
     raise ValueError(f"tested candidate absent from index: {package}@{version}")
 
 
@@ -184,21 +190,28 @@ def _pin_artifact(spec: dict, artifact: dict) -> None:
     spec["artifact"] = copy.deepcopy(artifact)
 
 
-def _attach_records(spec: dict, records: list[dict], nu_version: str) -> None:
-    if records[0]["artifact"] != records[1]["artifact"]:
-        raise ValueError("Linux and Windows tested different artifacts")
-    _pin_artifact(spec, records[0]["artifact"])
+def _update_verified_versions(spec: dict, nu_version: str) -> None:
     verified = spec.get("verified_with", [])
     if not isinstance(verified, list) or any(not isinstance(value, str) for value in verified):
         raise ValueError("candidate verified_with must be a list of Nu versions")
     spec["verified_with"] = sorted(set(verified) | {nu_version})
+
+
+def _merge_proofs(spec: dict, new_proofs: list[dict]) -> None:
     existing = spec.get("proofs", [])
     if not isinstance(existing, list):
         raise ValueError("candidate proofs must be a list")
-    new_proofs = [record["proof"] for record in records]
     platforms = {(p["os"], p["arch"], p["nu_version"]) for p in new_proofs}
     retained = [p for p in existing if _proof_platform(p) not in platforms]
     spec["proofs"] = retained + new_proofs
+
+
+def _attach_records(spec: dict, records: list[dict], nu_version: str) -> None:
+    if records[0]["artifact"] != records[1]["artifact"]:
+        raise ValueError("Linux and Windows tested different artifacts")
+    _pin_artifact(spec, records[0]["artifact"])
+    _update_verified_versions(spec, nu_version)
+    _merge_proofs(spec, [record["proof"] for record in records])
 
 
 def _proof_platform(proof: object) -> tuple:
