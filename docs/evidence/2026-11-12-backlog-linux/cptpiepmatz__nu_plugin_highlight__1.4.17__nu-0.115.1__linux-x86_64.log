@@ -1,0 +1,146 @@
+package=cptpiepmatz/nu_plugin_highlight
+package_version=1.4.17
+nu_version=0.115.1
+started_at=2026-11-12T11:48:13Z
+platform=linux/x86_64
+runner_image=unknown unknown
+uname=Linux d7430710ecb8 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+numan_version=numan 0.4.0
+numan_source=release-asset
+numan_asset_url=https://github.com/numan-cli/numan/releases/download/v0.4.0/numan-0.4.0-x86_64-unknown-linux-gnu.tar.gz
+numan_sha256=d207c3644ce904a31267ae18b6ff17354bebedb729def9c0a6416d2631ba1eb9
+candidate_index_sha256=4723e65a6078d00c89d60021870ccac7ce924e3221df04f6000ae1b978a0164f
+nu_archive_url=https://github.com/nushell/nushell/releases/download/0.115.1/nu-0.115.1-x86_64-unknown-linux-gnu.tar.gz
+nu_archive_sha256=d11d825241f6504a3617c535fa725a9dd6d009c86d7b19fb3168b47635b9d8b0
+nu_exe_sha256=0821da2f16e4e594dc032ee83978b75aa8e2bdb2ff34474a150d954128412d54
+commands=["init","registry sync","search","info","install","activate","doctor","list","deactivate","remove","gc"]
+command: lifecycle-prove --package cptpiepmatz/nu_plugin_highlight --package-version 1.4.17 --candidate-index registry/index.json --commands-json ["init","registry sync","search","info","install","activate","doctor","list","deactivate","remove","gc"] --numan /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --nu /tmp/runner-temp/nu/nu-0.115.1-x86_64-unknown-linux-gnu/nu
+isolated Nu probe: {"version": "0.115.1", "plugin_path": "/tmp/numan-lifecycle-prove-5a15fzsx/lifecycle-home/xdg/config/nushell/plugin.msgpackz", "data_dir": "/tmp/numan-lifecycle-prove-5a15fzsx/lifecycle-home/xdg/data/nushell", "vendor": ["/tmp/numan-lifecycle-prove-5a15fzsx/lifecycle-home/xdg/vendor/nushell/vendor/autoload", "/tmp/numan-lifecycle-prove-5a15fzsx/lifecycle-home/xdg/data/nushell/vendor/autoload"]}
+Nu SHA256: 0821da2f16e4e594dc032ee83978b75aa8e2bdb2ff34474a150d954128412d54
+Numan SHA256: d207c3644ce904a31267ae18b6ff17354bebedb729def9c0a6416d2631ba1eb9
+package: cptpiepmatz/nu_plugin_highlight
+numan:   /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan
+nu:      /tmp/runner-temp/nu/nu-0.115.1-x86_64-unknown-linux-gnu/nu
+root:    /tmp/numan-lifecycle-prove-5a15fzsx
+
+candidate package version: 1.4.17
+candidate file SHA256: 4723e65a6078d00c89d60021870ccac7ce924e3221df04f6000ae1b978a0164f
+==> init: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx init
+Configured official registry 'official' at https://numan-cli.github.io/numan-registry/index.json.
+Initialized Numan at '/tmp/numan-lifecycle-prove-5a15fzsx'.
+  Nu executable: /tmp/numan-lifecycle-prove-shim-6tot15zb/nu
+  Nu version:    0.115.1
+  Plugin registry: /tmp/numan-lifecycle-prove-5a15fzsx/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+  Platform:      x86_64-unknown-linux-gnu
+  Vendor autoload: /tmp/numan-lifecycle-prove-5a15fzsx/lifecycle-home/xdg/data/nushell/vendor/autoload
+
+Next steps:
+  1. Sync the registry index:
+     numan registry sync
+  2. Prove it works (installs + activates a package for your Nu):
+     numan try
+  3. Or search and install manually:
+     numan search <query>
+     numan install owner/name
+     numan activate
+
+Run 'numan doctor' to verify setup and apply safe repairs (use 'numan doctor --scan' for report-only output).
+Install tab completion: run 'numan completions nushell' (writes to Nushell vendor autoload; use --print for manual install steps).
+==> remove official test-root registry: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx registry remove official
+Removed registry 'official'.
+==> add signed candidate registry: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx registry add lifecycle-candidate http://127.0.0.1:33731/index.json --key msLsc7zU6O+bB9RT1/5pOipjo5f5hQjdndy29gLuH4U=
+Added registry 'lifecycle-candidate'.
+  URL: http://127.0.0.1:33731/index.json
+  Fingerprint: sha256:6594f68cd7e52581262269a6c92dd51e15905c0b7ffd7185cb58a8bc478f4e85
+
+Run 'numan registry sync' to fetch the index.
+==> registry sync: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx registry sync
+Syncing 'lifecycle-candidate' from http://127.0.0.1:33731/index.json...
+  Synced 'lifecycle-candidate' successfully (key_id: lifecycle-candidate, index_sha256: 1fddb35f).
+==> search: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx search nu_plugin_highlight
+Found 1 package(s) matching 'nu_plugin_highlight':
+checked against: Nu 0.115.1 (x86_64-unknown-linux-gnu)
+
+  cptpiepmatz/nu_plugin_highlight  v1.4.17  [plugin]
+    Syntax highlighting for Nushell values and code. CI-built from cptpiepmatz/nu-plugin-highlight@v1.4.17+0.115.1 and pinned + hash-verified + signed downstream in numan-registry.
+==> info: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx info cptpiepmatz/nu_plugin_highlight
+Package:    cptpiepmatz/nu_plugin_highlight
+Type:       plugin
+Status:     verified upstream artifact
+Description: Syntax highlighting for Nushell values and code. CI-built from cptpiepmatz/nu-plugin-highlight@v1.4.17+0.115.1 and pinned + hash-verified + signed downstream in numan-registry.
+Repository: https://github.com/cptpiepmatz/nu-plugin-highlight
+Tags:       plugin, highlight, syntax, ci-built
+Your Nu:    0.115.1 (x86_64-unknown-linux-gnu)
+
+Versions:
+  v1.4.15  [nu >=0.113.0 <0.114.0]  (needs Nu >=0.113.0 <0.114.0)
+    tested with: 0.113.1
+    source git:  https://github.com/cptpiepmatz/nu-plugin-highlight
+    source rev:  v1.4.15+0.113.1
+    cargo_name:  nu_plugin_highlight
+    platform: x86_64-unknown-linux-gnu
+    platform: x86_64-pc-windows-msvc
+    platform: aarch64-apple-darwin
+    platform: aarch64-unknown-linux-gnu
+  v1.4.16  [nu >=0.114.0 <0.115.0]  (needs Nu >=0.114.0 <0.115.0)
+    tested with: 0.114.1
+    source git:  https://github.com/cptpiepmatz/nu-plugin-highlight
+    source rev:  c0e768d66e9cff17c791e1c5138d518409285599
+    cargo_name:  nu_plugin_highlight
+    platform: x86_64-unknown-linux-gnu
+    platform: x86_64-pc-windows-msvc
+    platform: aarch64-unknown-linux-gnu
+    platform: aarch64-apple-darwin
+  v1.4.17  [nu >=0.115.0 <0.116.0]  (compatible)
+    tested with: 0.115.1
+    source git:  https://github.com/cptpiepmatz/nu-plugin-highlight
+    source rev:  18145465539e1e30c4d9d78826256f7f515b5d31
+    cargo_name:  nu_plugin_highlight
+    platform: aarch64-apple-darwin
+    platform: aarch64-unknown-linux-gnu
+    platform: x86_64-pc-windows-msvc
+    platform: x86_64-unknown-linux-gnu
+
+Note: verified means provenance, integrity, and install/activate
+checks were recorded. Numan has not security-audited the upstream source.
+==> install: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx install cptpiepmatz/nu_plugin_highlight@1.4.17
+✓ Installed cptpiepmatz/nu_plugin_highlight@1.4.17 to /tmp/numan-lifecycle-prove-5a15fzsx/packages/plugins/cptpiepmatz/nu_plugin_highlight/1.4.17-15c4c458
+==> activate: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx activate cptpiepmatz/nu_plugin_highlight
+
+Plugin registration
+  cptpiepmatz/nu_plugin_highlight -> /tmp/numan-lifecycle-prove-5a15fzsx/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+
+✓ Registered cptpiepmatz/nu_plugin_highlight — takes effect in future Nu sessions (not the current shell)
+==> doctor: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx doctor
+Numan doctor — /tmp/numan-lifecycle-prove-5a15fzsx
+
+Initialization
+  · PATH Nu: 0.115.1
+  · Managed Nu: not installed
+
+Activation
+  · Plugin 'cptpiepmatz/nu_plugin_highlight' has an activation record (Issue #22). Deactivate is available; active remove stays gated (deactivate first). Active update is opt-in via NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly (default off): deactivate→upgrade→activate (https://github.com/numan-cli/numan/issues/22).
+    Fix: Remove: `numan deactivate <pkg>`, then `numan remove <pkg>`. Update: set NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly, then `numan update <pkg>` orchestrates deactivate→upgrade→activate; otherwise active update is gated (default off). See docs/active-plugin-gate.md.
+
+nupm coexistence
+  · nupm home not configured (pass --nupm-home or set NUPM_HOME)
+
+Summary: 0 error(s), 0 warning(s)
+==> list: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx list
+Installed packages (1):
+
+  cptpiepmatz/nu_plugin_highlight  v1.4.17  [plugin]  activated
+==> deactivate: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx deactivate cptpiepmatz/nu_plugin_highlight
+
+Plugin deactivation
+  cptpiepmatz/nu_plugin_highlight (highlight) <- /tmp/numan-lifecycle-prove-5a15fzsx/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+
+✓ Unregistered cptpiepmatz/nu_plugin_highlight — takes effect in future Nu sessions (not the current shell)
+==> remove: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx remove --yes cptpiepmatz/nu_plugin_highlight
+(audit) explicit --yes accepted for package removal; proceeding without interactive prompt.
+✓ Removed cptpiepmatz/nu_plugin_highlight
+==> gc: /tmp/runner-temp/numan/numan-0.4.0-x86_64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-5a15fzsx gc
+No orphaned packages found.
+OK: lifecycle-prove passed.
+finished_at=2026-11-12T11:48:24Z
+exit_code=0

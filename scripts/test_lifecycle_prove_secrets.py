@@ -35,13 +35,29 @@ class LifecycleSecretHandlingTests(unittest.TestCase):
             "run",
             return_value=mock.Mock(returncode=0, stdout="", stderr=""),
         ) as run:
-            result = LIFECYCLE_PROVE.run_nu_check("bq query \"SELECT 1 AS proof\"", nu=Path("nu"), env=env)
+            result = LIFECYCLE_PROVE.run_nu_check(
+                'bq query "SELECT 1 AS proof"', nu=Path("nu"), env=env
+            )
         self.assertEqual(result.returncode, 0)
         run.assert_called_once()
         args, kwargs = run.call_args
         self.assertEqual(args[0], ["nu", "-c", 'bq query "SELECT 1 AS proof"'])
         self.assertEqual(kwargs["env"], env)
         self.assertTrue(kwargs["capture_output"])
+
+    def test_nu_check_redacts_short_forwarded_secrets(self):
+        result = mock.Mock(returncode=0, stdout="PIN 123\n", stderr="bad PIN 123\n")
+        with (
+            mock.patch.object(LIFECYCLE_PROVE.subprocess, "run", return_value=result),
+            mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+            mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+        ):
+            LIFECYCLE_PROVE.run_nu_check(
+                "echo 123", nu=Path("nu"), env={"PIN": "123"},
+                explicit_secrets=("123",),
+            )
+        self.assertEqual(stdout.getvalue(), "==> nu check: echo [REDACTED]\nPIN [REDACTED]\n")
+        self.assertEqual(stderr.getvalue(), "bad PIN [REDACTED]\n")
 
     def test_nu_check_redacts_environment_values_from_printed_command(self):
         env = {"TOKEN": "supersecrettoken"}

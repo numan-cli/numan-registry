@@ -1,0 +1,128 @@
+package=alex-kattathra-johnson/nu_plugin_ws
+package_version=1.0.6
+nu_version=0.107.0
+started_at=2026-11-11T22:04:07Z
+platform=macos/x86_64
+runner_image=macos15 20260824.0482.1
+uname=Darwin iad01-ar513-499298cb-1c7d-4344-90c2-b16f8d739b2c-3E74BEC92B89.local 24.6.0 Darwin Kernel Version 24.6.0: Tue Jul 21 20:50:07 PDT 2026; root:xnu-11417.140.69.711.44~1/RELEASE_X86_64 x86_64
+ProductName:		macOS
+ProductVersion:		15.7.9
+BuildVersion:		24G830
+numan_version=numan 0.4.0
+numan_source=source-build
+numan_asset_url=
+numan_sha256=412408cda235d7d8d2695173a7ea8e3a6ce80fc8c51fee597b4d0b16a79ec943
+candidate_index_sha256=6b805797a60a0b4ffa5052c34e2dd940aa5af22b10e33d1ea13bf54c8a305322
+nu_archive_url=https://github.com/nushell/nushell/releases/download/0.107.0/nu-0.107.0-x86_64-apple-darwin.tar.gz
+nu_archive_sha256=e69c2e4f3b68444e17186f289a9a2ed7ec88b57da930892b1a7a3544d68a91d1
+nu_exe_sha256=7087641ab77c711f95a2d0edeaa597c49f0efb71573f4fa5d6fa2b080d0f5449
+commands=["init","registry sync","search","info","install","activate","doctor","list","deactivate","remove","gc"]
+command: lifecycle-prove --package alex-kattathra-johnson/nu_plugin_ws --package-version 1.0.6 --candidate-index registry/index.json --commands-json ["init","registry sync","search","info","install","activate","doctor","list","deactivate","remove","gc"] --numan /Users/runner/work/_temp/numan-build/debug/numan --nu /Users/runner/work/_temp/nu/nu-0.107.0-x86_64-apple-darwin/nu
+isolated Nu probe: {"version": "0.107.0", "plugin_path": "/private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp/lifecycle-home/xdg/config/nushell/plugin.msgpackz", "data_dir": "/private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp/lifecycle-home/xdg/data/nushell", "vendor": ["/Library/Application Support/nushell/vendor/autoload", "/private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp/lifecycle-home/xdg/vendor/nushell/vendor/autoload", "/private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp/lifecycle-home/xdg/data/nushell/vendor/autoload"]}
+Nu SHA256: 7087641ab77c711f95a2d0edeaa597c49f0efb71573f4fa5d6fa2b080d0f5449
+Numan SHA256: 412408cda235d7d8d2695173a7ea8e3a6ce80fc8c51fee597b4d0b16a79ec943
+package: alex-kattathra-johnson/nu_plugin_ws
+numan:   /Users/runner/work/_temp/numan-build/debug/numan
+nu:      /Users/runner/work/_temp/nu/nu-0.107.0-x86_64-apple-darwin/nu
+root:    /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp
+
+candidate package version: 1.0.6
+candidate file SHA256: 6b805797a60a0b4ffa5052c34e2dd940aa5af22b10e33d1ea13bf54c8a305322
+==> init: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp init
+Configured official registry 'official' at https://numan-cli.github.io/numan-registry/index.json.
+Initialized Numan at '/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp'.
+  Nu executable: /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-shim-91kudtic/nu
+  Nu version:    0.107.0
+  Plugin registry: /private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+  Platform:      x86_64-apple-darwin
+  Vendor autoload: /private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp/lifecycle-home/xdg/data/nushell/vendor/autoload
+
+Next steps:
+  1. Sync the registry index:
+     numan registry sync
+  2. Prove it works (installs + activates a package for your Nu):
+     numan try
+  3. Or search and install manually:
+     numan search <query>
+     numan install owner/name
+     numan activate
+
+Run 'numan doctor' to verify setup and apply safe repairs (use 'numan doctor --scan' for report-only output).
+Install tab completion: run 'numan completions nushell' (writes to Nushell vendor autoload; use --print for manual install steps).
+==> remove official test-root registry: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp registry remove official
+Removed registry 'official'.
+==> add signed candidate registry: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp registry add lifecycle-candidate http://127.0.0.1:49210/index.json --key re7SMa6F05yka/INDmb4V3f1i2ADd1Vk46smklFlbZM=
+Added registry 'lifecycle-candidate'.
+  URL: http://127.0.0.1:49210/index.json
+  Fingerprint: sha256:b613da66d1cf5dcdb4aaf18f6169155103010fe14a1e373a9c6b54065de1c13b
+
+Run 'numan registry sync' to fetch the index.
+==> registry sync: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp registry sync
+Syncing 'lifecycle-candidate' from http://127.0.0.1:49210/index.json...
+  Synced 'lifecycle-candidate' successfully (key_id: lifecycle-candidate, index_sha256: 1ce945d0).
+==> search: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp search nu_plugin_ws
+Found 1 package(s) matching 'nu_plugin_ws':
+checked against: Nu 0.107.0 (x86_64-apple-darwin)
+
+  alex-kattathra-johnson/nu_plugin_ws  v1.0.6  [plugin]
+    Nushell plugin for streaming output from WebSocket endpoints. Release assets are available for macOS, x86_64 Linux, and x86_64 Windows in Numan-supported formats (.tar.gz and .zip).
+==> info: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp info alex-kattathra-johnson/nu_plugin_ws
+Package:    alex-kattathra-johnson/nu_plugin_ws
+Type:       plugin
+Status:     verified upstream artifact
+Description: Nushell plugin for streaming output from WebSocket endpoints. Release assets are available for macOS, x86_64 Linux, and x86_64 Windows in Numan-supported formats (.tar.gz and .zip).
+Repository: https://github.com/alex-kattathra-johnson/nu_plugin_ws
+Tags:       plugin, websocket, network
+Your Nu:    0.107.0 (x86_64-apple-darwin)
+
+Versions:
+  v1.0.6  [nu >=0.107.0 <0.108.0]  (compatible)
+    tested with: 0.107.0
+    platform: x86_64-pc-windows-msvc
+    platform: aarch64-apple-darwin
+    platform: x86_64-unknown-linux-gnu
+    platform: x86_64-apple-darwin
+
+Note: verified means provenance, integrity, and install/activate
+checks were recorded. Numan has not security-audited the upstream source.
+==> install: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp install alex-kattathra-johnson/nu_plugin_ws@1.0.6
+✓ Installed alex-kattathra-johnson/nu_plugin_ws@1.0.6 to /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp/packages/plugins/alex-kattathra-johnson/nu_plugin_ws/1.0.6-ef278ae9
+==> activate: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp activate alex-kattathra-johnson/nu_plugin_ws
+
+Plugin registration
+  alex-kattathra-johnson/nu_plugin_ws -> /private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+
+✓ Registered alex-kattathra-johnson/nu_plugin_ws — takes effect in future Nu sessions (not the current shell)
+==> doctor: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp doctor
+Numan doctor — /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp
+
+Initialization
+  · PATH Nu: 0.107.0
+  · Managed Nu: not installed
+
+Activation
+  · Plugin 'alex-kattathra-johnson/nu_plugin_ws' has an activation record (Issue #22). Deactivate is available; active remove stays gated (deactivate first). Active update is opt-in via NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly (default off): deactivate→upgrade→activate (https://github.com/numan-cli/numan/issues/22).
+    Fix: Remove: `numan deactivate <pkg>`, then `numan remove <pkg>`. Update: set NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly, then `numan update <pkg>` orchestrates deactivate→upgrade→activate; otherwise active update is gated (default off). See docs/active-plugin-gate.md.
+
+nupm coexistence
+  · nupm home not configured (pass --nupm-home or set NUPM_HOME)
+
+Summary: 0 error(s), 0 warning(s)
+==> list: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp list
+Installed packages (1):
+
+  alex-kattathra-johnson/nu_plugin_ws  v1.0.6  [plugin]  activated
+==> deactivate: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp deactivate alex-kattathra-johnson/nu_plugin_ws
+
+Plugin deactivation
+  alex-kattathra-johnson/nu_plugin_ws (ws) <- /private/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+
+✓ Unregistered alex-kattathra-johnson/nu_plugin_ws — takes effect in future Nu sessions (not the current shell)
+==> remove: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp remove --yes alex-kattathra-johnson/nu_plugin_ws
+(audit) explicit --yes accepted for package removal; proceeding without interactive prompt.
+✓ Removed alex-kattathra-johnson/nu_plugin_ws
+==> gc: /Users/runner/work/_temp/numan-build/debug/numan --root /var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/numan-lifecycle-prove-di6yt1dp gc
+No orphaned packages found.
+OK: lifecycle-prove passed.
+finished_at=2026-11-11T22:04:48Z
+exit_code=0
