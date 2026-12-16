@@ -115,6 +115,24 @@ class AddPackageArchiveTests(unittest.TestCase):
             )
         self.assertEqual(http_opener.return_value.open.call_count, len(targets))
 
+    def test_pinned_archive_rejects_changed_download(self):
+        url = "https://example.invalid/package.zip"
+        with mock.patch.object(self.mod, "http_opener") as opener:
+            opener.return_value.open.return_value = FakeResponse(b"changed bytes")
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                self.mod.build_artifact({"kind": "archive", "url": url, "sha256": "a" * 64})
+
+    def test_pinned_binary_checks_each_target(self):
+        targets = {
+            "x86_64-unknown-linux-gnu": {
+                **_binary_target("https://example.invalid/linux.tar.gz", "nu_plugin"),
+                "sha256": "a" * 64,
+            },
+        }
+        with mock.patch.object(self.mod, "download_and_hash", return_value="b" * 64):
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                self.mod.build_artifact({"kind": "binary", "targets": targets})
+
     def test_binary_parallel_preserves_input_target_order(self):
         payloads = {
             "https://example.invalid/linux.tar.gz": b"linux artifact",
