@@ -24,8 +24,7 @@ class PrepareStagingTests(unittest.TestCase):
             self.assertTrue(version["yanked"].get("reason_code"), package["id"])
             self.assertTrue(version["yanked"].get("evidence_url"), package["id"])
             return
-        if provisional:
-            return
+        self.assertNotEqual(version.get("evidence_tier"), "provisional", package["id"])
         if package["type"] == "plugin" or version.get("activation", {}).get("kind") == "nu-module":
             self.assertTrue(version.get("verified_with"), package["id"])
 
