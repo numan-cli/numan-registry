@@ -1,0 +1,55 @@
+name: CodeScene PR Refactoring Agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request to refactor
+        required: true
+        type: number
+
+permissions: {}
+
+jobs:
+  refactor:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      CODESCENE_AGENT_MODEL: ${{ vars.CODESCENE_AGENT_MODEL || 'console-fireworks-ai/auto' }}
+    steps:
+      - name: Prepare Console provider credential
+        if: startsWith(env.CODESCENE_AGENT_MODEL, 'console-fireworks-ai/')
+        id: console_credential
+        shell: bash
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: |
+          set -euo pipefail
+          key=$(printf '%s' "$OPENCODE_API_KEY" | tr -d '\r\n')
+          : "${key:?OPENCODE_API_KEY is required for Console models}"
+          credential_file=$(mktemp "${RUNNER_TEMP}/opencode-console-key.XXXXXX")
+          printf 'path=%s\n' "$credential_file" >> "$GITHUB_OUTPUT"
+          printf '%s' "$key" > "$credential_file"
+          printf 'reference={file:%s}\n' "$credential_file" >> "$GITHUB_OUTPUT"
+
+      - name: Run CodeScene refactoring agent
+        uses: MesilimLLC/pr-refactoring-agent@e67dd096857d067fc02ca3d75531958a2173950c # ignores the PR's OpenCode config, passes PR values as data
+        env:
+          # The action copies this reference into opencode.json. OpenCode reads the key from runner temp.
+          OPENCODE_API_KEY: ${{ steps.console_credential.outputs.reference || secrets.OPENCODE_API_KEY }}
+        with:
+          pr_number: ${{ inputs.pr_number }}
+          command: /cs-agent skill:fix-code-health-degradations
+          model: ${{ env.CODESCENE_AGENT_MODEL }}
+          codescene_token: ${{ secrets.CODESCENE_ACCESS_TOKEN }}
+          version: v1.1.18 # Verified to resolve the Console credential file reference.
+
+      - name: Remove Console provider credential
+        if: always() && steps.console_credential.outputs.path != ''
+        shell: bash
+        env:
+          CREDENTIAL_FILE: ${{ steps.console_credential.outputs.path }}
+        run: rm -f -- "$CREDENTIAL_FILE"

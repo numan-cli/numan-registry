@@ -25,6 +25,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install cryptography jsonschema
+      - name: Validate source catalogs before staging filters withdrawn versions
+        run: |
+          python scripts/validate.py --index registry/index.json --schema schemas/index-v1.json --skip-signature --skip-artifacts --skip-lifecycle-evidence
+          python scripts/validate.py --index registry/provisional.json --schema schemas/index-v1.json --skip-signature --skip-artifacts --skip-lifecycle-evidence
       - name: Merge provisional candidates for staging only
         run: |
           python scripts/prepare-staging.py --output "${RUNNER_TEMP}/staging-index.json"

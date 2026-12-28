@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-10-24T06:06:33Z",
+  "updated_at": "2026-11-12T04:42:00Z",
   "registry_revision": "seed-2026-07-02",
   "packages": [
     {
@@ -52,7 +52,30 @@
                 "executable_path": "nu_plugin_semver-x86_64-apple-darwin/nu_plugin_semver"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:12:30Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/abusch_nu_plugin_semver__0.11.17__nu-0.113.1.log"
+            }
+          ]
         }
       ]
     },
@@ -85,7 +108,30 @@
           "activation": {
             "kind": "nu-module",
             "import": "all"
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:14:12Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/vyadh_nutest__1.1.0__nu-0.113.1.log"
+            }
+          ]
         },
         {
           "version": "1.2.0",
@@ -103,7 +149,30 @@
           "activation": {
             "kind": "nu-module",
             "import": "all"
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.0",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:14:25Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/vyadh_nutest__1.2.0__nu-0.114.0.log"
+            }
+          ]
         }
       ]
     },
@@ -156,7 +225,30 @@
                 "executable_path": "nu_plugin_nw_ulid.exe"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.111.0",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:11:36Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell-works_nu_plugin_nw_ulid__0.2.0__nu-0.111.0.log"
+            }
+          ]
         }
       ]
     },
@@ -165,7 +257,7 @@
         "owner": "SuaveIV",
         "name": "nu_plugin_audio"
       },
-      "description": "Nushell plugin for generating tones, reading/writing audio metadata, and playing audio files. Upstream v0.2.10 (Nu 0.114.1): Windows zip, Linux aarch64 tar.gz, and macOS/Linux x86_64 tar.xz (nested cargo-dist layout).",
+      "description": "Nushell plugin for generating tones, reading/writing audio metadata, and playing audio files. Upstream v0.2.13 (Nu 0.116.1): Windows zip, Linux aarch64 tar.gz, and macOS/Linux x86_64 tar.xz (nested cargo-dist layout).",
       "repo": "https://github.com/SuaveIV/nu_plugin_audio",
       "type": "plugin",
       "tags": [
@@ -194,7 +286,30 @@
                 "executable_path": "nu_plugin_audio"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:12:18Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/SuaveIV_nu_plugin_audio__0.2.8__nu-0.113.1.log"
+            }
+          ]
         },
         {
           "version": "0.2.10",
@@ -231,7 +346,90 @@
                 "executable_path": "nu_plugin_audio-x86_64-apple-darwin/nu_plugin_audio"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:15:21Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/SuaveIV_nu_plugin_audio__0.2.10__nu-0.114.1.log"
+            }
+          ]
+        },
+        {
+          "version": "0.2.13",
+          "nu_version": ">=0.116.0 <0.117.0",
+          "verified_with": [
+            "0.116.1"
+          ],
+          "artifact": {
+            "kind": "binary",
+            "targets": {
+              "x86_64-pc-windows-msvc": {
+                "url": "https://github.com/SuaveIV/nu_plugin_audio/releases/download/v0.2.13/nu_plugin_audio-x86_64-pc-windows-msvc.zip",
+                "sha256": "2aed4441b23a07de7fd784a0ea67674120557ddc6a2c50dc0768dd1dd164d093",
+                "executable_path": "nu_plugin_audio.exe"
+              },
+              "aarch64-unknown-linux-gnu": {
+                "url": "https://github.com/SuaveIV/nu_plugin_audio/releases/download/v0.2.13/nu_plugin_audio-v0.2.13-aarch64-unknown-linux-gnu.tar.gz",
+                "sha256": "aadc05a06a5d95025960f810280872e5f1c92559ebca31ddecfeb94193a6a782",
+                "executable_path": "nu_plugin_audio"
+              },
+              "x86_64-unknown-linux-gnu": {
+                "url": "https://github.com/SuaveIV/nu_plugin_audio/releases/download/v0.2.13/nu_plugin_audio-x86_64-unknown-linux-gnu.tar.xz",
+                "sha256": "0183c22d3c350b428309b25d03b5caf2eb2d7ddcbb05679e63667e911124e1c4",
+                "executable_path": "nu_plugin_audio-x86_64-unknown-linux-gnu/nu_plugin_audio"
+              },
+              "aarch64-apple-darwin": {
+                "url": "https://github.com/SuaveIV/nu_plugin_audio/releases/download/v0.2.13/nu_plugin_audio-aarch64-apple-darwin.tar.xz",
+                "sha256": "83b1651204d6c83c284d430e77408533a25278edd6efacbdf734ff2e319a715b",
+                "executable_path": "nu_plugin_audio-aarch64-apple-darwin/nu_plugin_audio"
+              },
+              "x86_64-apple-darwin": {
+                "url": "https://github.com/SuaveIV/nu_plugin_audio/releases/download/v0.2.13/nu_plugin_audio-x86_64-apple-darwin.tar.xz",
+                "sha256": "432e5a20384b600da46338eee6a9eb5414b688a4f0cb354f91602ec2d3c03652",
+                "executable_path": "nu_plugin_audio-x86_64-apple-darwin/nu_plugin_audio"
+              }
+            }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:19:51Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/SuaveIV_nu_plugin_audio__0.2.13__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -270,7 +468,30 @@
                 "executable_path": "nu_plugin_file.exe"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:12:51Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_file__0.25.2__nu-0.113.1.log"
+            }
+          ]
         },
         {
           "version": "0.26.0",
@@ -307,7 +528,30 @@
                 "executable_path": "nu_plugin_file"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:16:25Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_file__0.26.0__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "0.28.0",
@@ -344,6 +588,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:20:28Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_file__0.28.0__nu-0.116.1.log"
+            }
           ]
         }
       ]
@@ -353,21 +620,28 @@
         "owner": "amtoine",
         "name": "nu-git-manager"
       },
-      "description": "Git repository management tools for Nushell (prompts, status, utilities). Artifact is a registry-hosted mirror of upstream tag 0.8.0 (pkgs/nu-git-manager); upstream has no uploaded release zip.",
+      "description": "Deprecated: archived upstream mirror of tag 0.8.0 (pkgs/nu-git-manager); no maintained fork found in the sources checked. Maintained alternative: fj0r/git.nu. Upstream has no uploaded release zip.",
       "repo": "https://github.com/amtoine/nu-git-manager",
       "type": "module",
       "tags": [
         "module",
         "git",
-        "mirror"
+        "mirror",
+        "archived",
+        "deprecated",
+        "watch-off",
+        "alternative:fj0r/git.nu"
       ],
       "versions": [
         {
           "version": "0.8.0",
           "nu_version": ">=0.92.0",
-          "verified_with": [
-            "0.113.1"
-          ],
+          "evidence_tier": "provisional",
+          "deferral_reason": "Windows x86_64 lifecycle-prove failed on Nu 0.113.1: module activation failed with nu::parser::operator_incompatible_types in mod.nu; upstream is archived and the module needs a compatibility fix. No maintained public fork or successor found; archived/watch-off; use fj0r/git.nu as the maintained alternative.",
+          "yanked": {
+            "reason_code": "nu-parser-incompatible",
+            "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-reprove.md"
+          },
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-amtoine-nu-git-manager-0.8.0/nu-git-manager-0.8.0.zip",
@@ -378,7 +652,17 @@
           "activation": {
             "kind": "nu-module",
             "import": "all"
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "failed",
+              "timestamp": "2026-11-11T10:12:24Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/amtoine_nu-git-manager__0.8.0__nu-0.113.1.log"
+            }
+          ]
         }
       ]
     },
@@ -412,7 +696,30 @@
           "activation": {
             "kind": "nu-module",
             "import": "module"
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:14:11Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/tesujimath_bash-env-nushell__0.19.0__nu-0.113.1.log"
+            }
+          ]
         }
       ]
     },
@@ -446,7 +753,30 @@
           "activation": {
             "kind": "nu-module",
             "import": "all"
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:13:22Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell-prophet_dotnu__0.0.18__nu-0.113.1.log"
+            }
+          ]
         }
       ]
     },
@@ -481,7 +811,30 @@
           "activation": {
             "kind": "nu-module",
             "import": "all"
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:13:32Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell-prophet_numd__0.4.0__nu-0.113.1.log"
+            }
+          ]
         },
         {
           "version": "0.5.0",
@@ -499,6 +852,29 @@
           },
           "verified_with": [
             "0.114.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:17:44Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell-prophet_numd__0.5.0__nu-0.114.1.log"
+            }
           ]
         }
       ]
@@ -538,27 +914,171 @@
         "owner": "nushell",
         "name": "custom-completions"
       },
-      "description": "Community custom completions from nu_scripts (git, cargo, npm, gh, \u2026). Registry-hosted mirror of nu_scripts/custom-completions @ f04cb44. Install-only: completion activation is deferred in Numan.",
+      "description": "Community custom completions from nu_scripts (git, cargo, npm, gh, …). Registry-hosted mirror of nu_scripts/custom-completions @ f04cb44. Declares completion targets for its curated custom-completions files for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts",
       "type": "completion",
       "tags": [
         "completion",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-f04cb44",
           "nu_version": "*",
           "verified_with": [
-            "0.113.1"
+            "0.113.1",
+            "0.116.1"
           ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-custom-completions-f04cb44/custom-completions-f04cb44.zip",
             "sha256": "0772092c332506d5d556ac06be71c57474ac5bf23de714d5aee9610440b9bebb",
             "archive_root": "custom-completions-f04cb44"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "ani-cli",
+                "path": "custom-completions/ani-cli/ani-cli-completions.nu",
+                "kind": "static"
+              },
+              {
+                "command": "bw",
+                "path": "custom-completions/bitwarden-cli/bitwarden-cli-completions.nu",
+                "kind": "command-backed"
+              },
+              {
+                "command": "btm",
+                "path": "custom-completions/btm/btm-completions.nu",
+                "kind": "static"
+              },
+              {
+                "command": "glow",
+                "path": "custom-completions/glow/glow-completions.nu",
+                "kind": "static"
+              },
+              {
+                "command": "just",
+                "path": "custom-completions/just/just-completions.nu",
+                "kind": "command-backed"
+              },
+              {
+                "command": "man",
+                "path": "custom-completions/man/man-completions.nu",
+                "kind": "static"
+              },
+              {
+                "command": "nano",
+                "path": "custom-completions/nano/nano-completions.nu",
+                "kind": "static"
+              },
+              {
+                "command": "nix",
+                "path": "custom-completions/nix/nix-completions.nu",
+                "kind": "command-backed"
+              },
+              {
+                "command": "pass",
+                "path": "custom-completions/pass/pass-completions.nu",
+                "kind": "command-backed"
+              },
+              {
+                "command": "pdm",
+                "path": "custom-completions/pdm/pdm-completions.nu",
+                "kind": "command-backed"
+              },
+              {
+                "command": "pixi",
+                "path": "custom-completions/pixi/pixi-completions.nu",
+                "kind": "command-backed"
+              },
+              {
+                "command": "reflector",
+                "path": "custom-completions/reflector/reflector-completions.nu",
+                "kind": "command-backed"
+              },
+              {
+                "command": "rustup",
+                "path": "custom-completions/rustup/rustup-completions.nu",
+                "kind": "command-backed"
+              },
+              {
+                "command": "tldr",
+                "path": "custom-completions/tealdeer/tldr-completions.nu",
+                "kind": "static"
+              },
+              {
+                "command": "toipe",
+                "path": "custom-completions/toipe/toipe-completions.nu",
+                "kind": "command-backed"
+              },
+              {
+                "command": "typst",
+                "path": "custom-completions/typst/typst-completions.nu",
+                "kind": "static"
+              },
+              {
+                "command": "code",
+                "path": "custom-completions/vscode/vscode-completions.nu",
+                "kind": "command-backed"
+              },
+              {
+                "command": "yarn",
+                "path": "custom-completions/yarn/yarn-v4-completions.nu",
+                "kind": "command-backed"
+              },
+              {
+                "command": "zellij",
+                "path": "custom-completions/zellij/zellij-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:13:47Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_custom-completions__0.1.0-f04cb44__nu-0.113.1.log"
+            },
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:22:28Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_custom-completions__0.1.0-f04cb44__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -611,7 +1131,30 @@
                 "executable_path": "nu_plugin_format_pcap.exe"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.101.0",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:11:19Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/b4nst_nu_plugin_format_pcap__0.1.0__nu-0.101.0.log"
+            }
+          ]
         }
       ]
     },
@@ -659,7 +1202,30 @@
                 "executable_path": "nu_plugin_ws.exe"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.107.0",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:11:24Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/alex-kattathra-johnson_nu_plugin_ws__1.0.6__nu-0.107.0.log"
+            }
+          ]
         }
       ]
     },
@@ -679,10 +1245,13 @@
       "versions": [
         {
           "version": "0.1.0",
-          "nu_version": ">=0.107.0 <0.108.0",
-          "verified_with": [
-            "0.107.0"
-          ],
+          "nu_version": ">=0.78.0 <0.79.0",
+          "evidence_tier": "provisional",
+          "deferral_reason": "Windows x86_64 lifecycle-prove failed on Nu 0.107.0: plugin registration returned a protocol decode error (unknown variant Error); the artifact was built against nu-plugin 0.78.0, and requires an upstream rebuild for a supported Nu era.",
+          "yanked": {
+            "reason_code": "nu-plugin-protocol-mismatch",
+            "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-reprove.md"
+          },
           "artifact": {
             "kind": "binary",
             "targets": {
@@ -707,7 +1276,17 @@
                 "executable_path": "nu_plugin_dialog-v0.1.0-x86_64-apple-darwin/nu_plugin_dialog"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.107.0",
+              "result": "failed",
+              "timestamp": "2026-11-11T10:11:10Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/Trivernis_nu-plugin-dialog__0.1.0__nu-0.107.0.log"
+            }
+          ]
         }
       ]
     },
@@ -716,21 +1295,21 @@
         "owner": "SuaveIV",
         "name": "nu_script_wttr"
       },
-      "description": "Weather fetcher for Nushell using wttr.in. Registry-hosted mirror of upstream @ main. Install-only: script activation is deferred in Numan.",
+      "description": "Weather fetcher for Nushell using wttr.in. Registry-hosted mirror of upstream @ main. Declares a script entry point for weather for activation with `numan activate`.",
       "repo": "https://github.com/SuaveIV/nu_script_wttr",
       "type": "script",
       "tags": [
         "script",
         "weather",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-main",
           "nu_version": "*",
           "verified_with": [
-            "0.113.1"
+            "0.113.1",
+            "0.116.1"
           ],
           "artifact": {
             "kind": "archive",
@@ -738,7 +1317,60 @@
             "sha256": "d66eaee751c1c1b1bcad8ca164bfc970e38020bf8717f203bb1d5c136052b224",
             "entry": "weather.nu",
             "archive_root": "nu_script_wttr-main"
-          }
+          },
+          "activation": {
+            "kind": "nu-script",
+            "entry_points": [
+              {
+                "name": "weather",
+                "path": "weather.nu"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:12:13Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/SuaveIV_nu_script_wttr__0.1.0-main__nu-0.113.1.log"
+            },
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:19:54Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/SuaveIV_nu_script_wttr__0.1.0-main__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -747,22 +1379,29 @@
         "owner": "amtoine",
         "name": "nu-git-manager-sugar"
       },
-      "description": "Git prompt sugar for nu-git-manager (right prompt, completions). Registry-hosted mirror of upstream tag 0.7.0 (pkgs/nu-git-manager-sugar).",
+      "description": "Deprecated: archived upstream mirror of tag 0.7.0 (pkgs/nu-git-manager-sugar); no maintained fork found in the sources checked. Maintained alternative: fj0r/git.nu.",
       "repo": "https://github.com/amtoine/nu-git-manager",
       "type": "module",
       "tags": [
         "module",
         "git",
         "prompt",
-        "mirror"
+        "mirror",
+        "archived",
+        "deprecated",
+        "watch-off",
+        "alternative:fj0r/git.nu"
       ],
       "versions": [
         {
           "version": "0.7.0",
           "nu_version": ">=0.92.0",
-          "verified_with": [
-            "0.113.1"
-          ],
+          "evidence_tier": "provisional",
+          "deferral_reason": "Windows x86_64 lifecycle-prove failed on Nu 0.113.1: module activation failed with nu::parser::extra_positional in git/mod.nu; upstream is archived and the module needs a compatibility fix. No maintained public fork or successor found; archived/watch-off; use fj0r/git.nu as the maintained alternative.",
+          "yanked": {
+            "reason_code": "nu-parser-incompatible",
+            "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-reprove.md"
+          },
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-amtoine-nu-git-manager-sugar-0.7.0/nu-git-manager-sugar-0.7.0.zip",
@@ -773,7 +1412,17 @@
           "activation": {
             "kind": "nu-module",
             "import": "all"
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "failed",
+              "timestamp": "2026-11-11T10:12:30Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/amtoine_nu-git-manager-sugar__0.7.0__nu-0.113.1.log"
+            }
+          ]
         }
       ]
     },
@@ -782,28 +1431,82 @@
         "owner": "nushell",
         "name": "git-completions"
       },
-      "description": "Git custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/git @ f04cb44. Install-only: completion activation is deferred in Numan.",
+      "description": "Git custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/git @ f04cb44. Declares a completion target for git for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/git",
       "type": "completion",
       "tags": [
         "completion",
         "git",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-f04cb44",
           "nu_version": "*",
           "verified_with": [
-            "0.113.1"
+            "0.113.1",
+            "0.116.1"
           ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-git-completions-f04cb44/git-completions-f04cb44.zip",
             "sha256": "0525a5e018d9de8972b1182fa1c66d000aabe382c80ad10fb0bdf0fd5570e2ad",
             "archive_root": "git-completions-f04cb44"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "git",
+                "path": "custom-completions/git/git-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:13:47Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_git-completions__0.1.0-f04cb44__nu-0.113.1.log"
+            },
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:22:58Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_git-completions__0.1.0-f04cb44__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -857,7 +1560,30 @@
                 "executable_path": "nu_plugin_highlight"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:12:56Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/cptpiepmatz_nu_plugin_highlight__1.4.15__nu-0.113.1.log"
+            }
+          ]
         },
         {
           "version": "1.4.16",
@@ -894,7 +1620,30 @@
                 "executable_path": "nu_plugin_highlight"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:15:44Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/cptpiepmatz_nu_plugin_highlight__1.4.16__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "1.4.17",
@@ -931,6 +1680,29 @@
           },
           "verified_with": [
             "0.115.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.115.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:18:11Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/cptpiepmatz_nu_plugin_highlight__1.4.17__nu-0.115.1.log"
+            }
           ]
         }
       ]
@@ -980,7 +1752,30 @@
                 "executable_path": "nu_plugin_regex"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:13:09Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_regex__0.22.0__nu-0.113.1.log"
+            }
+          ]
         },
         {
           "version": "0.23.0",
@@ -1017,7 +1812,30 @@
                 "executable_path": "nu_plugin_regex"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:17:08Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_regex__0.23.0__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "0.25.0",
@@ -1054,6 +1872,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:21:15Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_regex__0.25.0__nu-0.116.1.log"
+            }
           ]
         }
       ]
@@ -1077,6 +1918,7 @@
         {
           "version": "4.0.10",
           "nu_version": ">=0.113.0 <0.114.0",
+          "evidence_tier": "proven",
           "verified_with": [
             "0.113.1"
           ],
@@ -1099,7 +1941,38 @@
                 "executable_path": "nu_plugin_dns"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "failed",
+              "timestamp": "2026-11-11T10:12:33Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/dead10ck_nu_plugin_dns__4.0.10__nu-0.113.1.log"
+            },
+            {
+              "os": "linux",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T11:13:52Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-linux-lifecycle/dead10ck_nu_plugin_dns__4.0.10__nu-0.113.1__linux-x86_64.log"
+            }
+          ]
         }
       ]
     },
@@ -1153,7 +2026,30 @@
                 "executable_path": "nu_plugin_skim"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:17:31Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/idanarye_nu_plugin_skim__0.29.1__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "0.31.0",
@@ -1190,6 +2086,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:21:54Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/idanarye_nu_plugin_skim__0.31.0__nu-0.116.1.log"
+            }
           ]
         }
       ]
@@ -1244,7 +2163,30 @@
                 "executable_path": "nu_plugin_desktop_notifications"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:14:51Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/FMotalleb_nu_plugin_desktop_notifications__0.114.1__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "0.116.0",
@@ -1281,6 +2223,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:18:47Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/FMotalleb_nu_plugin_desktop_notifications__0.116.0__nu-0.116.1.log"
+            }
           ]
         }
       ]
@@ -1340,7 +2305,30 @@
                 "executable_path": "nu_plugin_port_extension"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:11:56Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/FMotalleb_nu_plugin_port_extension__0.113.1__nu-0.113.1.log"
+            }
+          ]
         },
         {
           "version": "0.114.1",
@@ -1377,7 +2365,30 @@
                 "executable_path": "nu_plugin_port_extension"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:14:57Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/FMotalleb_nu_plugin_port_extension__0.114.1__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "0.116.0",
@@ -1414,6 +2425,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:19:25Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/FMotalleb_nu_plugin_port_extension__0.116.0__nu-0.116.1.log"
+            }
           ]
         }
       ]
@@ -1473,7 +2507,30 @@
                 "executable_path": "nu_plugin_image"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.112.2",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:11:47Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/FMotalleb_nu_plugin_image__0.112.2__nu-0.112.2.log"
+            }
+          ]
         },
         {
           "version": "0.116.0",
@@ -1515,6 +2572,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:19:02Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/FMotalleb_nu_plugin_image__0.116.0__nu-0.116.1.log"
+            }
           ]
         }
       ]
@@ -1569,7 +2649,30 @@
                 "executable_path": "nu_plugin_prometheus"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:16:06Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/drbrain_nu_plugin_prometheus__0.12.0__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "0.13.0",
@@ -1606,6 +2709,29 @@
           },
           "verified_with": [
             "0.115.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.115.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:18:35Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/drbrain_nu_plugin_prometheus__0.13.0__nu-0.115.1.log"
+            }
           ]
         }
       ]
@@ -1660,7 +2786,30 @@
                 "executable_path": "nu_plugin_emoji"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:16:09Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_emoji__0.23.0__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "0.25.0",
@@ -1697,6 +2846,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:20:18Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_emoji__0.25.0__nu-0.116.1.log"
+            }
           ]
         }
       ]
@@ -1751,7 +2923,30 @@
                 "executable_path": "nu_plugin_json_path"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:16:26Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_json_path__0.24.0__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "0.26.1",
@@ -1788,6 +2983,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:20:44Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_json_path__0.26.1__nu-0.116.1.log"
+            }
           ]
         }
       ]
@@ -1842,7 +3060,30 @@
                 "executable_path": "nu_plugin_parquet"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:16:48Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_parquet__0.24.0__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "0.26.0",
@@ -1879,6 +3120,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:20:52Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_parquet__0.26.0__nu-0.116.1.log"
+            }
           ]
         }
       ]
@@ -1933,7 +3197,30 @@
                 "executable_path": "nu_plugin_bson"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:15:12Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/Kissaki_nu_plugin_bson__26.1140.0__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "26.1160.0",
@@ -1970,6 +3257,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:19:29Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/Kissaki_nu_plugin_bson__26.1160.0__nu-0.116.1.log"
+            }
           ]
         }
       ]
@@ -2024,7 +3334,30 @@
                 "executable_path": "nu_plugin_hmac"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:13:20Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fnuttens_nu_plugin_hmac__0.27.0__nu-0.113.1.log"
+            }
+          ]
         }
       ]
     },
@@ -2078,7 +3411,30 @@
                 "executable_path": "nu_plugin_hcl"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:15:33Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/Yethal_nu_plugin_hcl__0.114.1__nu-0.114.1.log"
+            }
+          ]
         }
       ]
     },
@@ -2132,7 +3488,30 @@
                 "executable_path": "nu_plugin_jwalk"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:16:44Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_jwalk__0.26.0__nu-0.114.1.log"
+            }
+          ]
         }
       ]
     },
@@ -2186,7 +3565,30 @@
                 "executable_path": "nu_plugin_strutils"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:17:25Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_strutils__0.22.0__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "0.25.0",
@@ -2223,6 +3625,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:21:30Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_strutils__0.25.0__nu-0.116.1.log"
+            }
           ]
         }
       ]
@@ -2277,7 +3702,30 @@
                 "executable_path": "nu_plugin_query_git"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:17:04Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_query_git__0.24.0__nu-0.114.1.log"
+            }
+          ]
         },
         {
           "version": "0.26.0",
@@ -2314,6 +3762,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:21:07Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fdncred_nu_plugin_query_git__0.26.0__nu-0.116.1.log"
+            }
           ]
         }
       ]
@@ -2368,7 +3839,30 @@
                 "executable_path": "nu_plugin_ulid"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:17:46Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/lizclipse_nu_plugin_ulid__0.23.0__nu-0.114.1.log"
+            }
+          ]
         }
       ]
     },
@@ -2422,7 +3916,30 @@
                 "executable_path": "nu_plugin_nutext"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:18:08Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/rhino-linux_nu_plugin_nutext__0.6.2__nu-0.114.1.log"
+            }
+          ]
         }
       ]
     },
@@ -2431,7 +3948,7 @@
         "owner": "SuaveIV",
         "name": "nu_script_gh_status"
       },
-      "description": "Check GitHub service health from Nushell. Registry-hosted mirror of upstream commit 81756dc. Install-only: script activation is deferred in Numan.",
+      "description": "Check GitHub service health from Nushell. Registry-hosted mirror of upstream commit 81756dc. Script activation is not offered for this package: gh_status.nu only exports commands (gh-status, gh-watch) for use as a module and defines no script entry point, so running it as a script does nothing.",
       "repo": "https://github.com/SuaveIV/nu_script_gh_status",
       "type": "script",
       "tags": [
@@ -2462,7 +3979,7 @@
         "owner": "SuaveIV",
         "name": "nu_script_hnews"
       },
-      "description": "Browse Hacker News from Nushell. Registry-hosted mirror of upstream commit 6cd8aef. Install-only: script activation is deferred in Numan.",
+      "description": "Browse Hacker News from Nushell. Registry-hosted mirror of upstream commit 6cd8aef. Script activation is not offered for this package: hnews.nu only exports commands (hn) for use as a module and defines no script entry point, so running it as a script does nothing.",
       "repo": "https://github.com/SuaveIV/nu_script_hnews",
       "type": "script",
       "tags": [
@@ -2493,21 +4010,21 @@
         "owner": "Sanceilaks",
         "name": "nufetch"
       },
-      "description": "neofetch-like system info script in Nushell. Registry-hosted mirror of upstream commit 15e0645. Install-only: script activation is deferred in Numan. Note: upstream repo has no LICENSE file at this pin.",
+      "description": "neofetch-like system info script in Nushell. Registry-hosted mirror of upstream commit 15e0645. Declares a script entry point for nufetch for activation with `numan activate`. Note: upstream repo has no LICENSE file at this pin.",
       "repo": "https://github.com/Sanceilaks/nufetch",
       "type": "script",
       "tags": [
         "script",
         "system",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-15e0645",
           "nu_version": "*",
           "verified_with": [
-            "0.113.1"
+            "0.113.1",
+            "0.116.1"
           ],
           "artifact": {
             "kind": "archive",
@@ -2515,7 +4032,60 @@
             "sha256": "cabc915defc2a554b0bd7d0f83ec2c3b0f6719cec77f8ff69bda8e4840f4487c",
             "entry": "nufetch.nu",
             "archive_root": "nufetch-15e0645"
-          }
+          },
+          "activation": {
+            "kind": "nu-script",
+            "entry_points": [
+              {
+                "name": "nufetch",
+                "path": "nufetch.nu"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:11:59Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/Sanceilaks_nufetch__0.1.0-15e0645__nu-0.113.1.log"
+            },
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:19:40Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/Sanceilaks_nufetch__0.1.0-15e0645__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -2524,28 +4094,82 @@
         "owner": "nushell",
         "name": "cargo-completions"
       },
-      "description": "Cargo custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/cargo @ f04cb44. Install-only: completion activation is deferred in Numan.",
+      "description": "Cargo custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/cargo @ f04cb44. Declares a completion target for cargo for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/cargo",
       "type": "completion",
       "tags": [
         "completion",
         "cargo",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-f04cb44",
           "nu_version": "*",
           "verified_with": [
-            "0.113.1"
+            "0.113.1",
+            "0.116.1"
           ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-cargo-completions-f04cb44/cargo-completions-f04cb44.zip",
             "sha256": "c8c41b1e12667811de7f85e8d0250501f4b70253a3e68610f7a8caa15da9b4ad",
             "archive_root": "cargo-completions-f04cb44"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "cargo",
+                "path": "custom-completions/cargo/cargo-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:13:35Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_cargo-completions__0.1.0-f04cb44__nu-0.113.1.log"
+            },
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:22:24Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_cargo-completions__0.1.0-f04cb44__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -2554,28 +4178,82 @@
         "owner": "nushell",
         "name": "npm-completions"
       },
-      "description": "npm custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/npm @ f04cb44. Install-only: completion activation is deferred in Numan.",
+      "description": "npm custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/npm @ f04cb44. Declares a completion target for npm for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/npm",
       "type": "completion",
       "tags": [
         "completion",
         "npm",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-f04cb44",
           "nu_version": "*",
           "verified_with": [
-            "0.113.1"
+            "0.113.1",
+            "0.116.1"
           ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-npm-completions-f04cb44/npm-completions-f04cb44.zip",
             "sha256": "14d2afe5bdbc5dce92014f1adc980ec881c3a9e9a54f7fe1a1fd0ee40280ccb0",
             "archive_root": "npm-completions-f04cb44"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "npm",
+                "path": "custom-completions/npm/npm-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:14:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_npm-completions__0.1.0-f04cb44__nu-0.113.1.log"
+            },
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:23:12Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_npm-completions__0.1.0-f04cb44__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -2584,28 +4262,82 @@
         "owner": "nushell",
         "name": "make-completions"
       },
-      "description": "make custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/make @ f04cb44. Install-only: completion activation is deferred in Numan.",
+      "description": "make custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/make @ f04cb44. Declares a completion target for make for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/make",
       "type": "completion",
       "tags": [
         "completion",
         "make",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-f04cb44",
           "nu_version": "*",
           "verified_with": [
-            "0.113.1"
+            "0.113.1",
+            "0.116.1"
           ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-make-completions-f04cb44/make-completions-f04cb44.zip",
             "sha256": "0c3f8888484065c435035c19d9a83914da477df6500483c868d2530ceb40cd26",
             "archive_root": "make-completions-f04cb44"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "make",
+                "path": "custom-completions/make/make-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.113.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:13:59Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_make-completions__0.1.0-f04cb44__nu-0.113.1.log"
+            },
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:23:11Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_make-completions__0.1.0-f04cb44__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -2614,7 +4346,7 @@
         "owner": "nushell",
         "name": "winget-completions"
       },
-      "description": "winget custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/winget @ f04cb44. Install-only: completion activation is deferred in Numan.",
+      "description": "winget custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/winget @ f04cb44. Completion activation is not offered for this package: its completions file does not load on current Nushell versions.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/winget",
       "type": "completion",
       "tags": [
@@ -2644,7 +4376,7 @@
         "owner": "KamilKleina",
         "name": "git-aliases"
       },
-      "description": "Git aliases for Nushell (overlay use). Registry-hosted mirror of upstream commit 109cc61. Install-only: script activation is deferred in Numan; after install, overlay use the installed git-aliases.nu path.",
+      "description": "Git aliases for Nushell (overlay use). Registry-hosted mirror of upstream commit 109cc61. Script activation is not offered for this package: git-aliases.nu defines git aliases for `overlay use` and has no script entry point; after install, overlay use the installed git-aliases.nu path.",
       "repo": "https://github.com/KamilKleina/git-aliases.nu",
       "type": "script",
       "tags": [
@@ -2722,6 +4454,29 @@
           },
           "verified_with": [
             "0.104.0"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.104.0",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-10-18T00:00:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/e38d353f80c70a47d904ed9a0faaf16c6423711a/docs/evidence/2026-10-18-lifecycle/Euphrasiologist__nu_plugin_bio.log"
+            }
           ]
         }
       ]
@@ -2778,6 +4533,29 @@
           },
           "verified_with": [
             "0.114.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-10-18T00:00:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/e38d353f80c70a47d904ed9a0faaf16c6423711a/docs/evidence/2026-10-18-lifecycle/kik4444__nu_plugin_mime.log"
+            }
           ]
         }
       ]
@@ -2834,6 +4612,29 @@
           },
           "verified_with": [
             "0.114.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-10-18T00:00:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/e38d353f80c70a47d904ed9a0faaf16c6423711a/docs/evidence/2026-10-18-lifecycle/WindSoilder__nu_plugin_mongo.log"
+            }
           ]
         }
       ]
@@ -2885,6 +4686,29 @@
           },
           "verified_with": [
             "0.105.0"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.105.0",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-10-18T00:00:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/e38d353f80c70a47d904ed9a0faaf16c6423711a/docs/evidence/2026-10-18-lifecycle/Euphrasiologist__nu_plugin_plot.log"
+            }
           ]
         }
       ]
@@ -2942,6 +4766,29 @@
           },
           "verified_with": [
             "0.109.0"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.109.0",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-10-18T00:00:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/e38d353f80c70a47d904ed9a0faaf16c6423711a/docs/evidence/2026-10-18-lifecycle/yybit__nu_plugin_x509.log"
+            }
           ]
         }
       ]
@@ -2998,6 +4845,29 @@
           },
           "verified_with": [
             "0.101.0"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.101.0",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-10-18T00:00:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/e38d353f80c70a47d904ed9a0faaf16c6423711a/docs/evidence/2026-10-18-lifecycle/oderwat__nu_plugin_logfmt.log"
+            }
           ]
         }
       ]
@@ -3007,7 +4877,7 @@
         "owner": "galuszkak",
         "name": "nu_plugin_bigquery"
       },
-      "description": "A Nushell plugin for querying Google BigQuery. CI-built from galuszkak/nu_plugin_bigquery@v0.3.0 and pinned + hash-verified + signed downstream in numan-registry.",
+      "description": "A Nushell plugin for querying Google BigQuery. CI-built from galuszkak/nu_plugin_bigquery@v0.5.1 and pinned + hash-verified + signed downstream in numan-registry.",
       "repo": "https://github.com/galuszkak/nu_plugin_bigquery",
       "type": "plugin",
       "tags": [
@@ -3021,8 +4891,7 @@
         {
           "version": "0.3.0",
           "nu_version": ">=0.114.0 <0.115.0",
-          "evidence_tier": "provisional",
-          "deferral_reason": "Requires active Google Cloud Platform credentials (ADC/service account) for live query execution",
+          "evidence_tier": "proven",
           "verified_with": [
             "0.114.1"
           ],
@@ -3055,7 +4924,92 @@
                 "executable_path": "nu_plugin_bigquery"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "nu check (BigQuery SELECT 1 AS proof)",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T11:00:02Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-bigquery-0.3.0/lifecycle.log"
+            }
+          ]
+        },
+        {
+          "version": "0.5.1",
+          "nu_version": ">=0.116.0 <0.117.0",
+          "evidence_tier": "proven",
+          "verified_with": [
+            "0.116.1"
+          ],
+          "source": {
+            "git": "https://github.com/galuszkak/nu_plugin_bigquery",
+            "rev": "1cceec4882212cd6129edafb79023f079e46cf2c",
+            "cargo_name": "nu_plugin_bigquery"
+          },
+          "artifact": {
+            "kind": "binary",
+            "targets": {
+              "aarch64-apple-darwin": {
+                "url": "https://github.com/numan-cli/numan-plugins/releases/download/nu_plugin_bigquery-0.5.1/nu_plugin_bigquery-0.5.1-aarch64-apple-darwin.tar.gz",
+                "sha256": "cdb09c638ae0a7a8fba24a72b0a1e6c2ae2973b99da9cddd4b3f3da52dda3a45",
+                "executable_path": "nu_plugin_bigquery"
+              },
+              "aarch64-unknown-linux-gnu": {
+                "url": "https://github.com/numan-cli/numan-plugins/releases/download/nu_plugin_bigquery-0.5.1/nu_plugin_bigquery-0.5.1-aarch64-unknown-linux-gnu.tar.gz",
+                "sha256": "abdfbd5607c007108b07f9be27ccec25fbf9e231322bdb082b33c8477391a9e3",
+                "executable_path": "nu_plugin_bigquery"
+              },
+              "x86_64-pc-windows-msvc": {
+                "url": "https://github.com/numan-cli/numan-plugins/releases/download/nu_plugin_bigquery-0.5.1/nu_plugin_bigquery-0.5.1-x86_64-pc-windows-msvc.zip",
+                "sha256": "1f9c28e7d1004599abf476ad51dc5a05d5a26b9bba44a41855dfb6231e5a209b",
+                "executable_path": "nu_plugin_bigquery.exe"
+              },
+              "x86_64-unknown-linux-gnu": {
+                "url": "https://github.com/numan-cli/numan-plugins/releases/download/nu_plugin_bigquery-0.5.1/nu_plugin_bigquery-0.5.1-x86_64-unknown-linux-gnu.tar.gz",
+                "sha256": "fe710375ab81b0034f97906efd7de23518e6ef64ba6f82c59b59b835ef19e1f8",
+                "executable_path": "nu_plugin_bigquery"
+              }
+            }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:21:50Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/galuszkak_nu_plugin_bigquery__0.5.1__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -3091,6 +5045,29 @@
           },
           "verified_with": [
             "0.114.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-10-18T00:00:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/e38d353f80c70a47d904ed9a0faaf16c6423711a/docs/evidence/2026-10-18-lifecycle/fj0r__ai.nu.log"
+            }
           ]
         }
       ]
@@ -3125,6 +5102,50 @@
           "verified_with": [
             "0.114.1",
             "0.115.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-10-18T00:00:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/e38d353f80c70a47d904ed9a0faaf16c6423711a/docs/evidence/2026-10-18-lifecycle/fj0r__git.nu.log"
+            },
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.115.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:18:25Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fj0r_git.nu__0.1.0-2241050__nu-0.115.1.log"
+            }
           ]
         }
       ]
@@ -3159,6 +5180,29 @@
           },
           "verified_with": [
             "0.114.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-10-18T00:00:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/e38d353f80c70a47d904ed9a0faaf16c6423711a/docs/evidence/2026-10-18-lifecycle/lassoColombo__conventional-commits.log"
+            }
           ]
         }
       ]
@@ -3168,7 +5212,7 @@
         "owner": "ArmoredPony",
         "name": "nu-digital-rain"
       },
-      "description": "Digital rain visual effect implementation for Nushell",
+      "description": "Digital rain visual effect implementation for Nushell. Declares a script entry point for digital-rain for activation with `numan activate`.",
       "repo": "https://github.com/ArmoredPony/nu-digital-rain",
       "type": "script",
       "tags": [
@@ -3180,14 +5224,47 @@
         {
           "version": "0.1.0-6602c6a",
           "nu_version": ">=0.114.0 <0.115.0",
-          "evidence_tier": "provisional",
-          "deferral_reason": "Wave 4 Lane 2 non-binary script archive intake",
+          "verified_with": [
+            "0.114.1"
+          ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/archive-ArmoredPony-nu-digital-rain-0.1.0-6602c6a/ArmoredPony-nu-digital-rain-0.1.0-6602c6a.tar.gz",
             "sha256": "841139fc009611e2ec49869bed4946035df1924dcc95da9862d21eda88f77efa",
             "entry": "digital-rain.nu"
-          }
+          },
+          "activation": {
+            "kind": "nu-script",
+            "entry_points": [
+              {
+                "name": "digital-rain",
+                "path": "digital-rain.nu"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:14:34Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/ArmoredPony_nu-digital-rain__0.1.0-6602c6a__nu-0.114.1.log"
+            }
+          ]
         }
       ]
     },
@@ -3209,6 +5286,7 @@
         {
           "version": "1.9.0",
           "nu_version": ">=0.103.0 <0.104.0",
+          "evidence_tier": "proven",
           "verified_with": [
             "0.103.0"
           ],
@@ -3231,7 +5309,38 @@
                 "executable_path": "nu_plugin_net-x86_64-apple-darwin/nu_plugin_net"
               }
             }
-          }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.103.0",
+              "result": "failed",
+              "timestamp": "2026-11-11T10:11:03Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/fennewald_nu_plugin_net__1.9.0__nu-0.103.0.log"
+            },
+            {
+              "os": "linux",
+              "arch": "x86_64",
+              "nu_version": "0.103.0",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T11:13:38Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-linux-lifecycle/fennewald_nu_plugin_net__1.9.0__nu-0.103.0__linux-x86_64.log"
+            }
+          ]
         }
       ]
     },
@@ -3240,27 +5349,60 @@
         "owner": "nushell",
         "name": "docker-completions"
       },
-      "description": "Docker custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/docker @ 44f8f25. Install-only: completion activation is deferred in Numan.",
+      "description": "Docker custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/docker @ 44f8f25. Declares a completion target for docker for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/docker",
       "type": "completion",
       "tags": [
         "completion",
         "docker",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-44f8f25",
-          "evidence_tier": "provisional",
-          "deferral_reason": "Install-only mirror; lifecycle-prove against real Nu not run",
           "nu_version": "*",
+          "verified_with": [
+            "0.116.1"
+          ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-docker-completions-44f8f25/docker-completions-44f8f25.zip",
             "sha256": "6eb0940f364e997684ad9edba962d196e886f6be6dd38114639e41290ce0a5be",
             "archive_root": "docker-completions-44f8f25"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "docker",
+                "path": "custom-completions/docker/docker-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:22:39Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_docker-completions__0.1.0-44f8f25__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -3269,27 +5411,60 @@
         "owner": "nushell",
         "name": "gh-completions"
       },
-      "description": "GitHub CLI (gh) custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/gh @ 44f8f25. Install-only: completion activation is deferred in Numan.",
+      "description": "GitHub CLI (gh) custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/gh @ 44f8f25. Declares a completion target for gh for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/gh",
       "type": "completion",
       "tags": [
         "completion",
         "gh",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-44f8f25",
           "nu_version": "*",
-          "evidence_tier": "provisional",
-          "deferral_reason": "Install-only mirror; lifecycle-prove against real Nu not run",
+          "verified_with": [
+            "0.116.1"
+          ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-gh-completions-44f8f25/gh-completions-44f8f25.zip",
             "sha256": "747e49beec05a668ea99069ff78e38511675fef85d16b9b821f31e33ad0b8906",
             "archive_root": "gh-completions-44f8f25"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "gh",
+                "path": "custom-completions/gh/gh-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:22:55Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_gh-completions__0.1.0-44f8f25__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -3298,27 +5473,60 @@
         "owner": "nushell",
         "name": "dotnet-completions"
       },
-      "description": ".NET (dotnet) custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/dotnet @ 44f8f25. Install-only: completion activation is deferred in Numan.",
+      "description": ".NET (dotnet) custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/dotnet @ 44f8f25. Declares a completion target for dotnet for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/dotnet",
       "type": "completion",
       "tags": [
         "completion",
         "dotnet",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-44f8f25",
           "nu_version": "*",
-          "evidence_tier": "provisional",
-          "deferral_reason": "Install-only mirror; lifecycle-prove against real Nu not run",
+          "verified_with": [
+            "0.116.1"
+          ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-dotnet-completions-44f8f25/dotnet-completions-44f8f25.zip",
             "sha256": "8234dc9cbb042f16d28a71f1f8277c88117263a590f43da137b80dda629e1867",
             "archive_root": "dotnet-completions-44f8f25"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "dotnet",
+                "path": "custom-completions/dotnet/dotnet-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:22:42Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_dotnet-completions__0.1.0-44f8f25__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -3327,27 +5535,60 @@
         "owner": "nushell",
         "name": "uv-completions"
       },
-      "description": "uv custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/uv @ 44f8f25. Install-only: completion activation is deferred in Numan.",
+      "description": "uv custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/uv @ 44f8f25. Declares a completion target for uv for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/uv",
       "type": "completion",
       "tags": [
         "completion",
         "uv",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-44f8f25",
           "nu_version": "*",
-          "evidence_tier": "provisional",
-          "deferral_reason": "Install-only mirror; lifecycle-prove against real Nu not run",
+          "verified_with": [
+            "0.116.1"
+          ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-uv-completions-44f8f25/uv-completions-44f8f25.zip",
             "sha256": "90183fcd95fe278d2f19b493ecea6fec7e627bb8464bdae2bfc14a9e5ab5cfb7",
             "archive_root": "uv-completions-44f8f25"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "uv",
+                "path": "custom-completions/uv/uv-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:23:41Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_uv-completions__0.1.0-44f8f25__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -3356,27 +5597,60 @@
         "owner": "nushell",
         "name": "pnpm-completions"
       },
-      "description": "pnpm custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/pnpm @ 44f8f25. Install-only: completion activation is deferred in Numan.",
+      "description": "pnpm custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/pnpm @ 44f8f25. Declares a completion target for pnpm for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/pnpm",
       "type": "completion",
       "tags": [
         "completion",
         "pnpm",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-44f8f25",
           "nu_version": "*",
-          "evidence_tier": "provisional",
-          "deferral_reason": "Install-only mirror; lifecycle-prove against real Nu not run",
+          "verified_with": [
+            "0.116.1"
+          ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-pnpm-completions-44f8f25/pnpm-completions-44f8f25.zip",
             "sha256": "fa8a237e9b7d5d399828a36d684f3123124d9ff357b6980069ce4e0b38d01101",
             "archive_root": "pnpm-completions-44f8f25"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "pnpm",
+                "path": "custom-completions/pnpm/pnpm-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:23:25Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_pnpm-completions__0.1.0-44f8f25__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -3385,27 +5659,60 @@
         "owner": "nushell",
         "name": "ssh-completions"
       },
-      "description": "SSH custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/ssh @ 44f8f25. Install-only: completion activation is deferred in Numan.",
+      "description": "SSH custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/ssh @ 44f8f25. Declares a completion target for ssh for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/ssh",
       "type": "completion",
       "tags": [
         "completion",
         "ssh",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-44f8f25",
           "nu_version": "*",
-          "evidence_tier": "provisional",
-          "deferral_reason": "Install-only mirror; lifecycle-prove against real Nu not run",
+          "verified_with": [
+            "0.116.1"
+          ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-ssh-completions-44f8f25/ssh-completions-44f8f25.zip",
             "sha256": "2a41deda669113e609923a8ffb255a308a2513356a4b12f78c2ea230b093bdec",
             "archive_root": "ssh-completions-44f8f25"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "ssh",
+                "path": "custom-completions/ssh/ssh-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:23:40Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_ssh-completions__0.1.0-44f8f25__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -3414,27 +5721,60 @@
         "owner": "nushell",
         "name": "bat-completions"
       },
-      "description": "Bat custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/bat @ 44f8f25. Install-only: completion activation is deferred in Numan.",
+      "description": "Bat custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/bat @ 44f8f25. Declares a completion target for bat for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/bat",
       "type": "completion",
       "tags": [
         "completion",
         "bat",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-44f8f25",
           "nu_version": "*",
-          "evidence_tier": "provisional",
-          "deferral_reason": "Install-only mirror; lifecycle-prove against real Nu not run",
+          "verified_with": [
+            "0.116.1"
+          ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-bat-completions-44f8f25/bat-completions-44f8f25.zip",
             "sha256": "124fe60801f49e5641502ec4c5990c0ac72bfa411d1d35b7b7f3cc5089bc2daa",
             "archive_root": "bat-completions-44f8f25"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "bat",
+                "path": "custom-completions/bat/bat-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:22:11Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_bat-completions__0.1.0-44f8f25__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -3443,25 +5783,60 @@
         "owner": "nushell",
         "name": "aws-completions"
       },
-      "description": "AWS custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/aws @ 44f8f25. Install-only: completion activation is deferred in Numan.",
+      "description": "AWS custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/aws @ 44f8f25. Declares a completion target for aws for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/aws",
       "type": "completion",
       "tags": [
         "completion",
         "aws",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-44f8f25",
           "nu_version": "*",
+          "verified_with": [
+            "0.116.1"
+          ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-aws-completions-44f8f25/aws-completions-44f8f25.zip",
             "sha256": "7b782acccf64b6dbe6820eadaee8ee15f72bcb17a82fb16cc3b13f19e00e69ed",
             "archive_root": "aws-completions-44f8f25"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "aws",
+                "path": "custom-completions/aws/aws-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:22:10Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_aws-completions__0.1.0-44f8f25__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -3470,26 +5845,61 @@
         "owner": "nushell",
         "name": "rg-completions"
       },
-      "description": "Ripgrep custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/rg @ 44f8f25. Install-only: completion activation is deferred in Numan.",
+      "description": "Ripgrep custom completions from nu_scripts. Registry-hosted mirror of nu_scripts/custom-completions/rg @ 44f8f25. Declares a completion target for rg for activation with `numan activate`.",
       "repo": "https://github.com/nushell/nu_scripts/tree/main/custom-completions/rg",
       "type": "completion",
       "tags": [
         "completion",
         "rg",
         "ripgrep",
-        "mirror",
-        "install-only"
+        "mirror"
       ],
       "versions": [
         {
           "version": "0.1.0-44f8f25",
           "nu_version": "*",
+          "verified_with": [
+            "0.116.1"
+          ],
           "artifact": {
             "kind": "archive",
             "url": "https://github.com/numan-cli/numan-registry/releases/download/mirror-nushell-rg-completions-44f8f25/rg-completions-44f8f25.zip",
             "sha256": "674a065656c1ced6e7db62650799bb081aa6535a4934e3deaba15b2c2dd0d9d9",
             "archive_root": "rg-completions-44f8f25"
-          }
+          },
+          "activation": {
+            "kind": "nu-completion",
+            "targets": [
+              {
+                "command": "rg",
+                "path": "custom-completions/rg/rg-completions.nu",
+                "kind": "command-backed"
+              }
+            ]
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:23:27Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/nushell_rg-completions__0.1.0-44f8f25__nu-0.116.1.log"
+            }
+          ]
         }
       ]
     },
@@ -3544,6 +5954,29 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-10-19T00:00:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/82b2ce7957d011a63320c8831e7dc34c8ebcfa9f/docs/evidence/2026-10-19-lifecycle/JosephTLyons__nu_plugin_units.log"
+            }
           ]
         }
       ]
@@ -3600,6 +6033,29 @@
           },
           "verified_with": [
             "0.114.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.114.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-10-19T00:00:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/82b2ce7957d011a63320c8831e7dc34c8ebcfa9f/docs/evidence/2026-10-19-lifecycle/kaathewisegit__nu_plugin_endecode.log"
+            }
           ]
         }
       ]
@@ -3655,6 +6111,166 @@
           },
           "verified_with": [
             "0.116.1"
+          ],
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-10-19T00:00:00Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/82b2ce7957d011a63320c8831e7dc34c8ebcfa9f/docs/evidence/2026-10-19-lifecycle/idanarye__nu_plugin_handlebars.log"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": {
+        "owner": "amasialabs",
+        "name": "nushell-modules"
+      },
+      "description": "Snippet manager with Git-based version control, plus a reminder module, for Nushell",
+      "repo": "https://github.com/amasialabs/nushell-modules",
+      "type": "module",
+      "tags": [
+        "module",
+        "snippets",
+        "reminders"
+      ],
+      "versions": [
+        {
+          "version": "0.5.24",
+          "nu_version": ">=0.116.0 <0.117.0",
+          "verified_with": [
+            "0.116.1"
+          ],
+          "source": {
+            "git": "https://github.com/amasialabs/nushell-modules",
+            "rev": "4c6f3ce3c1a5fea1c5327d541556f096259cb699"
+          },
+          "artifact": {
+            "kind": "archive",
+            "url": "https://github.com/numan-cli/numan-plugins/releases/download/archive-amasialabs-nushell-modules-0.5.24/amasialabs-nushell-modules-0.5.24.tar.gz",
+            "sha256": "56a22050bee44365352c6e5085410211030aec34bb79480ae4b96afbe9d1e527",
+            "entry": "amasia/mod.nu"
+          },
+          "activation": {
+            "kind": "nu-module",
+            "import": "all"
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:20:06Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/amasialabs_nushell-modules__0.5.24__nu-0.116.1.log"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": {
+        "owner": "wangjiawen2013",
+        "name": "nu_plugin_charton"
+      },
+      "description": "Turn Nushell pipeline tables into charts, rendered inline in the terminal or saved as SVG/PNG. CI-built from wangjiawen2013/charton@v0.9.0 and pinned + hash-verified + signed downstream in numan-registry.",
+      "repo": "https://github.com/wangjiawen2013/charton",
+      "type": "plugin",
+      "tags": [
+        "plugin",
+        "charts",
+        "visualization",
+        "ci-built"
+      ],
+      "versions": [
+        {
+          "version": "0.9.0",
+          "nu_version": ">=0.116.0 <0.117.0",
+          "verified_with": [
+            "0.116.1"
+          ],
+          "source": {
+            "git": "https://github.com/wangjiawen2013/charton",
+            "rev": "c36e794a3c5b03c53b033352b432daf0ad80e962",
+            "cargo_name": "nu_plugin_charton"
+          },
+          "artifact": {
+            "kind": "binary",
+            "targets": {
+              "aarch64-apple-darwin": {
+                "url": "https://github.com/numan-cli/numan-plugins/releases/download/nu_plugin_charton-0.9.0/nu_plugin_charton-0.9.0-aarch64-apple-darwin.tar.gz",
+                "sha256": "9a7bdbd0ffd46e1986578088eaf7821871767fe66d94bd0c04ad3a74c6dc78ee",
+                "executable_path": "nu_plugin_charton"
+              },
+              "aarch64-unknown-linux-gnu": {
+                "url": "https://github.com/numan-cli/numan-plugins/releases/download/nu_plugin_charton-0.9.0/nu_plugin_charton-0.9.0-aarch64-unknown-linux-gnu.tar.gz",
+                "sha256": "115f3e872f5ab583977b80905300dc8b19f55a5ec97c136097a6ec87be98f72b",
+                "executable_path": "nu_plugin_charton"
+              },
+              "x86_64-pc-windows-msvc": {
+                "url": "https://github.com/numan-cli/numan-plugins/releases/download/nu_plugin_charton-0.9.0/nu_plugin_charton-0.9.0-x86_64-pc-windows-msvc.zip",
+                "sha256": "f40b2ca0b2534a26c47965c869fc9c95dbd84412b6788b9f186bc4db6532222b",
+                "executable_path": "nu_plugin_charton.exe"
+              },
+              "x86_64-unknown-linux-gnu": {
+                "url": "https://github.com/numan-cli/numan-plugins/releases/download/nu_plugin_charton-0.9.0/nu_plugin_charton-0.9.0-x86_64-unknown-linux-gnu.tar.gz",
+                "sha256": "9f8ad0fa90c426606cdba39a41cec15404d424c1c29c64382a877efe18ad4143",
+                "executable_path": "nu_plugin_charton"
+              }
+            }
+          },
+          "proofs": [
+            {
+              "os": "windows",
+              "arch": "x86_64",
+              "nu_version": "0.116.1",
+              "result": "passed",
+              "commands": [
+                "init",
+                "registry sync",
+                "search",
+                "info",
+                "install",
+                "activate",
+                "doctor",
+                "list",
+                "deactivate",
+                "remove",
+                "gc"
+              ],
+              "timestamp": "2026-11-11T10:24:13Z",
+              "evidence_url": "https://github.com/numan-cli/numan-registry/blob/main/docs/evidence/2026-11-11-lifecycle/wangjiawen2013_nu_plugin_charton__0.9.0__nu-0.116.1.log"
+            }
           ]
         }
       ]

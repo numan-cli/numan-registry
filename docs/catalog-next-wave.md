@@ -23,7 +23,7 @@ From the committed index (44 packages):
 
 Notes on non-plugins already present:
 
-- **Modules:** `bash-env-nushell`, `nutest`, `dotnu`, `numd`, `nu-hooks`, `nu-git-manager` (+ sugar; archived upstream).
+- **Modules:** `bash-env-nushell`, `nutest`, `dotnu`, `numd`, `nu-hooks`, `nu-git-manager` (+ sugar; deprecated, archived upstream, no maintained fork found in the searched sources (SourceHut search blocked); `fj0r/git.nu` is the maintained alternative).
 - **Completions:** `nushell/custom-completions` (whole tree snapshot), `nushell/git-completions` (git slice), plus cargo / npm / make / winget splits (Wave 3B). All install-only mirrors at commit `f04cb44`.
 - **Scripts:** `SuaveIV/nu_script_wttr`, `nu_script_gh_status`, `nu_script_hnews`, `Sanceilaks/nufetch`, and `KamilKleina/git-aliases` (all install-only mirrors).
 
@@ -35,10 +35,10 @@ Notes on non-plugins already present:
 
 | Status | Count | Implication |
 |--------|------:|-------------|
-| PROMOTED | 19 | Already in registry via CI-built or related path |
+| PROMOTED | 20 | Already in registry via CI-built or related path |
 | NO_RELEASE | 38 | Needs upstream tags or commit-snapshot policy |
 | PRE_0_112 | 10 | Deferred until upstream Nu bump |
-| CREDENTIALS | 1 | `galuszkak/nu_plugin_bigquery` (needs cred lifecycle plan) |
+| CREDENTIALS | 0 | `galuszkak/nu_plugin_bigquery` credentialed proof passed 2026-11-11 |
 | ELIGIBLE | 1 | `SuaveIV/nu_plugin_audio` already live in registry |
 
 Highest-demand **deferred** plugins (outreach / wait, not next registry PR):
@@ -94,7 +94,7 @@ Modules can already activate. Prefer packages with clear exports and low host co
 | P1 | Refresh / add `nu_scripts` docker, kubernetes helpers if they load as modules | Real day-job demos without ABI |
 | P1 | Confirm whether `git-aliases.nu` activates cleanly as a module | Better than install-only for UX |
 | P2 | `amasialabs/nushell-modules` (snip) | Snippet manager |
-| Defer | Archived `nu-git-manager` replacements | Already have archived mirrors; avoid more archive debt |
+| Watch-off | Deprecated archived `nu-git-manager` modules | No maintained public fork/successor found in GitHub, GitLab, Codeberg web search, or nupm; SourceHut search blocked (HTTP 418) and direct paths 404; keep provisional and production-excluded; use `fj0r/git.nu` |
 
 ## Recommended Wave 3 (registry-first)
 
@@ -117,15 +117,15 @@ Intake steps per package: `scripts/discover.py` → `build-mirror-zip.py` → re
 
 ### Wave 3C: Client honesty (same timeframe, separate PRs)
 
-- [ ] Document in README / search UX that scripts & completions are install-only (path printed; no silent activate)
+- [ ] Document in README / search UX which scripts & completions declare activation and which stay install-only (path printed; no silent activate)
 - [ ] Consider adding one **install-only** starter path to `numan try` docs (or a follow-up `try` fallback) now that Wave 3A is live: e.g. wttr or nufetch on any Nu
-- [ ] Do **not** invent script/completion activation in the catalog wave (roadmap: still deferred)
+- [x] Do **not** invent script/completion activation in the catalog wave (roadmap: still deferred at Wave 3 time; contracts landed later, see Tracking debt note 3)
 
 ### Explicit non-goals for Wave 3 (now unblocked for Wave 4+)
 
 - Commit-snapshot CI for `nu_plugin_plot` / other NO_RELEASE plugins (now unblocked via P1 commit-snapshot mode in numan-plugins)
 - Non-binary archive intake for standalone scripts & modules (now automated via P2 `intake-archive.py`)
-- Credentialed BigQuery promotion (now unblocked via P6 `evidence_tier: provisional`)
+- Credentialed BigQuery promotion (completed 2026-11-11 with a real-Nu lifecycle proof)
 - Transparent maintained forks for abandoned high-demand plugins (now governed via P4 ADR 0001)
 
 ## Wave 4 (Intake Reform Execution: Plugins, Modules & Expansions)
@@ -158,9 +158,9 @@ Automated via `scripts/intake-archive.py` with commit-level SHA256 pinning:
 - [ ] `freepicheep/nu-salesforce` & `freepicheep/nu-quickbooks` — enterprise data clients
 - [x] `Yethal/terraform-importer` — Terraform state importer
 
-### 3. Credential-Bound Packages (P6 Provisional Evidence Tier)
+### 3. Credential-Bound Packages (P6)
 
-- [x] `galuszkak/nu_plugin_bigquery` — BigQuery query plugin; ship with `evidence_tier: provisional` and deferral reason documenting GCP credentials requirement.
+- [x] `galuszkak/nu_plugin_bigquery` — BigQuery query plugin; credentialed Windows x86_64 lifecycle proof passed on Nu 0.114.1 (live `SELECT 1` returned `1`); promoted to `evidence_tier: proven`.
 
 ### 4. Multi-OS Expansions & Upstream `.tar.xz` Assets (P3)
 
@@ -187,7 +187,7 @@ Evaluated for `numan-maintained` distribution per ADR 0001 stewardship criteria:
 
 1. **`numan-registry/docs/non-plugin-backlog.json`** (or extend intake-state): plugin backlog does not cover scripts/modules/completions.
 2. **`numan try` starter diversity**: add at least one Nu-agnostic script now that Wave 3A mirrors are live.
-3. **Activation contracts** for scripts/completions remain on the consolidated roadmap; catalog growth must stay install-only until those land.
+3. **Activation contracts** for scripts/completions have since landed (client nu-script in numan #14, nu-completion in numan #15; registry declarations followed). Catalog growth is no longer required to stay install-only, though packages whose payloads cannot honestly declare an entry point or target stay install-only.
 
 ## Success criteria
 
