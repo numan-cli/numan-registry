@@ -316,6 +316,7 @@ class PlatformGapWorkflowTests(unittest.TestCase):
         self.assertEqual(resolve_step["env"]["GITHUB_TOKEN"], "${{ github.token }}")
         resolve = resolve_step["run"]
         self.assertIn("if [ \"${release_status}\" = 404 ]; then", resolve)
+        self.assertIn('if [ -n "${GITHUB_TOKEN:-}" ]; then', resolve)
         self.assertIn('Authorization: Bearer ${GITHUB_TOKEN}', resolve)
         self.assertIn("build_from_source", resolve)
         self.assertIn("Ed25519PublicKey.from_public_bytes(public_key).verify", resolve)

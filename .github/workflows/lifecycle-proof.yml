@@ -610,10 +610,15 @@ jobs:
           sums="${RUNNER_TEMP}/numan-SHA256SUMS"
           signature="${RUNNER_TEMP}/numan-SHA256SUMS.sig"
           release_json="${RUNNER_TEMP}/numan-release.json"
+          release_api_headers=(
+            -H 'Accept: application/vnd.github+json'
+            -H 'X-GitHub-Api-Version: 2022-11-28'
+          )
+          if [ -n "${GITHUB_TOKEN:-}" ]; then
+            release_api_headers+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+          fi
           release_status="$(curl -sS -o "${release_json}" -w '%{http_code}' \
-            -H 'Accept: application/vnd.github+json' \
-            -H 'X-GitHub-Api-Version: 2022-11-28' \
-            -H "Authorization: Bearer ${GITHUB_TOKEN}" "${release_api}")"
+            "${release_api_headers[@]}" "${release_api}")"
           has_release_assets=1
           if [ "${release_status}" = 404 ]; then
             has_release_assets=0
