@@ -1,5 +1,5 @@
 {
   "key_id": "staging-ephemeral",
   "algorithm": "ed25519",
-  "signature": "33KTAXqhUo2DgBFSNBNlr6qeC09wQmSHDkXMdLXsrDiZUr+cbxT0+G0ov+Bh2OqMOnBwHHEiBSErd9KMkSvwBA=="
+  "signature": "NutYmoLTMQqaBFwehqbZDa46uYpnwFQnuYuCBXwU+IrDfQDH5wub4alG0qAb3BEiu7AGjtke2e33KFL51PJcCw=="
 }
