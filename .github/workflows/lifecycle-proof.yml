@@ -283,7 +283,7 @@ jobs:
           name: ${{ env.PROOF_ARTIFACT_PREFIX }}-registry-index
           path: ${{ runner.temp }}/registry-index.json
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 30
 
   prove:
     name: ${{ matrix.target }}
