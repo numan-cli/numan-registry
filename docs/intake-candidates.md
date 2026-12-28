@@ -67,8 +67,8 @@ No compliant upstream release asset; pack a tag/commit snapshot as a registry-ho
 | Package | Type | Source | Status |
 |---------|------|--------|--------|
 | [`amtoine/nu-git-manager`](https://github.com/amtoine/nu-git-manager) | module | tag 0.8.0 | yanked (registry mirror) — outreach: blocked (repo archived (read-only); no public fork found; watch issue #109 closed as not planned; cannot open issues or comments) — Windows lifecycle-prove failed on Nu 0.113.1 (parser incompatibility); marked provisional 2026-11-11. Archived upstream mirror; deprecated; yanked (nu-parser-incompatible); production-excluded; no maintained public fork or successor found in the sources checked; watch-off; maintained alternative: fj0r/git.nu |
-| [`nushell-prophet/dotnu`](https://github.com/nushell-prophet/dotnu) | module | tag 0.0.18 | live (registry mirror) — outreach: issue open, awaiting response (nushell-prophet/numd#115) |
-| [`nushell-prophet/numd`](https://github.com/nushell-prophet/numd) | module | tag 0.4.0 | live (registry mirror) — index@0.5.0 — outreach: issue open, awaiting response (nushell-prophet/numd#115) |
+| [`nushell-prophet/dotnu`](https://github.com/nushell-prophet/dotnu) | module | tag 0.0.18 | live (registry mirror) — outreach: issue open (nushell-prophet/numd#115) |
+| [`nushell-prophet/numd`](https://github.com/nushell-prophet/numd) | module | tag 0.4.0 | live (registry mirror) — index@0.5.0 — outreach: issue open (nushell-prophet/numd#115) |
 | [`nushell/nu-hooks`](https://github.com/nushell/nu_scripts) | module | commit f04cb44 | live (registry mirror) — outreach: issue closed (nushell/nu_scripts#1266) — install-only |
 | [`nushell/custom-completions`](https://github.com/nushell/nu_scripts/tree/main/custom-completions) | completion | commit f04cb44 | live (registry mirror) — outreach: issue closed (nushell/nu_scripts#1266) — nu-completion activation declared |
 | [`SuaveIV/nu_script_wttr`](https://github.com/SuaveIV/nu_script_wttr) | script | branch main | live (registry mirror) — nu-script activation declared (weather) |
