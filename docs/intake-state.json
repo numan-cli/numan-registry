@@ -199,7 +199,7 @@
       "repo": "https://github.com/fdncred/nu_plugin_json_path",
       "spec": "specs/fdncred-nu_plugin_json_path-0.28.0.json",
       "platforms": "linux x64/arm64, macOS arm64, Windows x64 (no intel mac)",
-      "note": "ci-built via numan-plugins; Nu 0.114"
+      "note": "ci-built via numan-plugins; Nu 0.118"
     },
     {
       "id": "fdncred/nu_plugin_parquet",
