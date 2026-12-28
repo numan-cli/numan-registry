@@ -2,7 +2,7 @@
 
 _Auto-generated from `registry/index.json`. Do not hand-edit._
 
-Generated: `2026-11-12T04:42:00Z` · Index `updated_at`: `2026-11-12T04:42:00Z` · `registry_revision`: `seed-2026-07-02`
+Generated: `2026-12-28T07:48:20Z` · Index `updated_at`: `2026-12-28T07:48:20Z` · `registry_revision`: `seed-2026-07-02`
 
 This is the **master list** of packages in the committed `registry/index.json` (in-tree; the public CDN updates after production signing/publish) and the Nu constraint on each package's **latest** version. For demand-ranked *plugin candidates* not yet in the registry, see [`numan-plugins/docs/backlog.json`](https://github.com/numan-cli/numan-plugins/blob/main/docs/backlog.json). For intake workflow status, see [`intake-candidates.md`](intake-candidates.md).
 
@@ -32,7 +32,7 @@ Nu band is a coarse label from the constraint **lower bound** (`>=0.114` / `>0.1
 | `Euphrasiologist/nu_plugin_plot` | plugin | 0.0.0-snapshot.20260816.5a1ca2a | `>=0.105.0 <0.106.0` | other | linux,win | ci-built | 1 |
 | `fdncred/nu_plugin_emoji` | plugin | 0.25.0 | `>=0.116.0 <0.117.0` | other | mac,linux,win | ci-built | 2 |
 | `fdncred/nu_plugin_file` | plugin | 0.28.0 | `>=0.116.0 <0.117.0` | other | mac,linux,win | ci-built | 3 |
-| `fdncred/nu_plugin_json_path` | plugin | 0.26.1 | `>=0.116.0 <0.117.0` | other | mac,linux,win | ci-built | 2 |
+| `fdncred/nu_plugin_json_path` | plugin | 0.28.0 | `>=0.118.0 <0.119.0` | other | mac,linux,win | ci-built | 3 |
 | `fdncred/nu_plugin_jwalk` | plugin | 0.26.0 | `>=0.114.0 <0.115.0` | 0.114 | mac,linux,win | ci-built | 1 |
 | `fdncred/nu_plugin_parquet` | plugin | 0.26.0 | `>=0.116.0 <0.117.0` | other | mac,linux,win | ci-built | 2 |
 | `fdncred/nu_plugin_query_git` | plugin | 0.26.0 | `>=0.116.0 <0.117.0` | other | mac,linux,win | ci-built | 2 |
