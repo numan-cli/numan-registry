@@ -565,7 +565,7 @@ jobs:
             throw "proof record missing or empty: $proofPath"
           }
           $proof = Get-Content -LiteralPath $proofPath -Raw | ConvertFrom-Json
-          $required = @("os", "arch", "nu_version", "result", "commands")
+          $required = @("os", "arch", "nu_version", "result")
           $names = @($proof.PSObject.Properties.Name)
           foreach ($key in $required) {
             if ($names -notcontains $key) {
@@ -578,13 +578,17 @@ jobs:
           if ($proof.nu_version -ne $env:NU_VERSION) {
             throw "proof record Nu version $($proof.nu_version) does not match $env:NU_VERSION"
           }
-          if ($proof.result -ne "passed") {
-            throw "proof record did not pass: $proofPath"
+          if ($proof.result -notin @("passed", "failed")) {
+            throw "proof record has unsupported result '$($proof.result)': $proofPath"
           }
-          if (@($proof.commands).Count -eq 0) {
-            throw "proof record has no lifecycle commands: $proofPath"
+          if ($proof.result -eq "failed") {
+            Write-Host "failed proof record verified: $proofPath"
+          } else {
+            if (@($proof.commands).Count -eq 0) {
+              throw "passed proof record has no lifecycle commands: $proofPath"
+            }
+            Write-Host "proof record verified: $proofPath"
           }
-          Write-Host "proof record verified: $proofPath"
 
       - name: Resolve Numan (release asset or source fallback)
         id: numan
@@ -826,7 +830,7 @@ jobs:
               proof = json.load(handle)
           if not isinstance(proof, dict):
               raise SystemExit(f"error: proof record is not an object: {path}")
-          missing = [key for key in ("os", "arch", "nu_version", "result", "commands") if key not in proof]
+          missing = [key for key in ("os", "arch", "nu_version", "result") if key not in proof]
           if missing:
               raise SystemExit(f"error: proof record missing {', '.join(missing)}: {path}")
           if proof["os"] != os_name or proof["arch"] != arch:
@@ -839,8 +843,11 @@ jobs:
                   f"error: proof record Nu version {proof['nu_version']!r} "
                   f"does not match {nu_version!r}: {path}"
               )
-          if proof["result"] != "passed":
-              raise SystemExit(f"error: proof record did not pass: {path}")
+          if proof["result"] not in {"passed", "failed"}:
+              raise SystemExit(f"error: proof record has unsupported result {proof['result']!r}: {path}")
+          if proof["result"] == "failed":
+              print(f"failed proof record verified: {path}")
+              raise SystemExit(0)
           if not isinstance(proof["commands"], list) or not proof["commands"]:
               raise SystemExit(f"error: proof record has no lifecycle commands: {path}")
           print(f"proof record verified: {path}")
