@@ -153,6 +153,15 @@ def download_and_hash(url, label=None):
     return digest
 
 
+def download_target_hash(target, label=None):
+    """Verify a pinned spec against the bytes fetched for the index."""
+    digest = download_and_hash(target["url"], label=label)
+    expected = target.get("sha256")
+    if expected is not None and digest.lower() != str(expected).lower():
+        raise ValueError(f"artifact SHA-256 mismatch for {label or target['url']}")
+    return digest
+
+
 def build_artifact(spec_artifact):
     kind = spec_artifact.get("kind")
     if kind == "source":
@@ -186,7 +195,7 @@ def build_artifact(spec_artifact):
 
         if len(targets) == 1:
             (triple, target), = targets.items()
-            sha256 = download_and_hash(target["url"])
+            sha256 = download_target_hash(target)
             built_targets = {
                 triple: {
                     "url": target["url"],
@@ -201,7 +210,7 @@ def build_artifact(spec_artifact):
         # so thread-parallelism eliminates sequential network wait.
         def _fetch_one(item: tuple[str, dict]) -> tuple[str, dict]:
             triple, target = item
-            sha256 = download_and_hash(target["url"], label=triple)
+            sha256 = download_target_hash(target, label=triple)
             return triple, {
                 "url": target["url"],
                 "sha256": sha256,
@@ -232,7 +241,7 @@ def build_artifact(spec_artifact):
             print("FAIL: artifact.kind 'archive' requires 'url'")
             sys.exit(1)
         check_archive_format_supported(url, "artifact")
-        sha256 = download_and_hash(url)
+        sha256 = download_target_hash(spec_artifact)
         artifact = {"kind": "archive", "url": url, "sha256": sha256}
         for optional in ("entry", "archive_root", "include"):
             if optional in spec_artifact:

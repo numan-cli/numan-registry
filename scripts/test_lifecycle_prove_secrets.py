@@ -22,6 +22,27 @@ SPEC.loader.exec_module(LIFECYCLE_PROVE)
 
 
 class LifecycleSecretHandlingTests(unittest.TestCase):
+    def test_forward_environment_rejects_malformed_name(self):
+        with self.assertRaises(ValueError) as ctx:
+            LIFECYCLE_PROVE.forward_environment(["FOO=BAR"])
+        self.assertIn("invalid environment variable name; expected", str(ctx.exception))
+        self.assertNotIn("FOO=BAR", str(ctx.exception))
+
+    def test_nu_check_uses_exact_command_and_isolated_environment(self):
+        env = {"HOME": "isolated-home"}
+        with mock.patch.object(
+            LIFECYCLE_PROVE.subprocess,
+            "run",
+            return_value=mock.Mock(returncode=0, stdout="", stderr=""),
+        ) as run:
+            result = LIFECYCLE_PROVE.run_nu_check("bq query \"SELECT 1 AS proof\"", nu=Path("nu"), env=env)
+        self.assertEqual(result.returncode, 0)
+        run.assert_called_once()
+        args, kwargs = run.call_args
+        self.assertEqual(args[0], ["nu", "-c", 'bq query "SELECT 1 AS proof"'])
+        self.assertEqual(kwargs["env"], env)
+        self.assertTrue(kwargs["capture_output"])
+
     def test_nu_check_redacts_environment_values_from_printed_command(self):
         env = {"TOKEN": "supersecrettoken"}
         result = mock.Mock(
