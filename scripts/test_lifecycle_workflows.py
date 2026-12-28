@@ -299,15 +299,11 @@ class PlatformGapWorkflowTests(unittest.TestCase):
                     f"{job_name} package/Nu/target tuple drifted",
                 )
 
-    def test_default_numan_build_uses_pinned_source_and_other_assets_require_signatures(self):
+    def test_numan_source_fallback_has_build_dependencies_and_assets_require_signatures(self):
         engine = check_workflows.load_workflow(
             (self.root / ".github" / "workflows" / "lifecycle-proof.yml").read_text(
                 encoding="utf-8"
             )
-        )
-        self.assertEqual(
-            engine["env"]["NUMAN_040_SOURCE_SHA"],
-            "5af33b3756de3d1f9cff631989d9d9e62e215f2f",
         )
         steps = engine["jobs"]["prove"]["steps"]
         by_name = {step.get("name"): step for step in steps if step.get("name")}
@@ -315,10 +311,10 @@ class PlatformGapWorkflowTests(unittest.TestCase):
         for package in ("build-essential", "pkg-config", "libssl-dev", "cmake"):
             self.assertIn(package, dependencies)
         checkout = by_name["Check out Numan source (Windows)"]["with"]["ref"]
-        self.assertIn("env.NUMAN_040_SOURCE_SHA", checkout)
+        self.assertEqual(checkout, "${{ format('v{0}', env.NUMAN_VERSION) }}")
         resolve = by_name["Resolve Numan (release asset or source fallback)"]["run"]
-        self.assertIn('[ "${NUMAN_REPO}" = numan-cli/numan ] && [ "${NUMAN_VERSION}" = 0.4.0 ]', resolve)
-        self.assertIn('[ "${source_sha}" != "${NUMAN_040_SOURCE_SHA}" ]', resolve)
+        self.assertIn("if [ \"${release_status}\" = 404 ]; then", resolve)
+        self.assertIn("build_from_source", resolve)
         self.assertIn("Ed25519PublicKey.from_public_bytes(public_key).verify", resolve)
 
     def test_engine_has_windows_proof_steps_and_conditions(self):
