@@ -80,6 +80,13 @@ class WorkflowSafetyTests(unittest.TestCase):
                 f"{name} contains an action not pinned to a 40-character commit",
             )
 
+    def test_upstream_candidate_preparation_installs_schema_validator(self):
+        text = (WORKFLOWS / "watch-indexed-updates.yml").read_text(encoding="utf-8")
+        prepare = job_block(text, "prepare-upstream", "prove-upstream-linux")
+        dependency = re.search(r"(?m)^\s*run: python -m pip install[^\n]*\bjsonschema\b", prepare)
+        self.assertIsNotNone(dependency, "candidate writes require jsonschema")
+        self.assertLess(dependency.start(), prepare.index("scripts/add-package.py"))
+
     def test_workflows_default_to_read_only(self):
         for name in ("repo-safety.yml", "staging.yml", "production.yml"):
             text = (WORKFLOWS / name).read_text(encoding="utf-8")
