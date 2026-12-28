@@ -2,7 +2,7 @@
 import unittest
 from pathlib import Path
 from unittest import mock
-from test_lifecycle_prove import load_mod
+from test_lifecycle_prove_support import load_mod
 
 
 class LifecycleActivationCheckTests(unittest.TestCase):
@@ -38,12 +38,14 @@ class LifecycleActivationCheckTests(unittest.TestCase):
             mock.patch.object(self.mod, "forward_environment", return_value={}),
         ):
             code = self.mod.prove(
-                "acme/pkg",
-                numan=Path("numan"),
-                nu=Path("nu"),
-                root=Path("root"),
-                keep_root=True,
-                nu_check="bq query \"SELECT 1 AS proof\"",
+                self.mod.ProofRequest(
+                    "acme/pkg",
+                    numan=Path("numan"),
+                    nu=Path("nu"),
+                    root=Path("root"),
+                    keep_root=True,
+                    nu_check="bq query \"SELECT 1 AS proof\"",
+                )
             )
         self.assertEqual(code, 9)
         self.assertEqual(
@@ -86,13 +88,15 @@ class LifecycleActivationCheckTests(unittest.TestCase):
             ),
         ):
             code = self.mod.prove(
-                "acme/pkg",
-                numan=Path("numan"),
-                nu=Path("nu"),
-                root=Path("root"),
-                keep_root=True,
-                forward_env=("SECRET_TOKEN",),
-                nu_check="echo test",
+                self.mod.ProofRequest(
+                    "acme/pkg",
+                    numan=Path("numan"),
+                    nu=Path("nu"),
+                    root=Path("root"),
+                    keep_root=True,
+                    forward_env=("SECRET_TOKEN",),
+                    nu_check="echo test",
+                )
             )
         self.assertEqual(code, 0)
         for name, env in step_envs:
