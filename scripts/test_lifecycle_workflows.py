@@ -312,8 +312,11 @@ class PlatformGapWorkflowTests(unittest.TestCase):
             self.assertIn(package, dependencies)
         checkout = by_name["Check out Numan source (Windows)"]["with"]["ref"]
         self.assertEqual(checkout, "${{ format('v{0}', env.NUMAN_VERSION) }}")
-        resolve = by_name["Resolve Numan (release asset or source fallback)"]["run"]
+        resolve_step = by_name["Resolve Numan (release asset or source fallback)"]
+        self.assertEqual(resolve_step["env"]["GITHUB_TOKEN"], "${{ github.token }}")
+        resolve = resolve_step["run"]
         self.assertIn("if [ \"${release_status}\" = 404 ]; then", resolve)
+        self.assertIn('Authorization: Bearer ${GITHUB_TOKEN}', resolve)
         self.assertIn("build_from_source", resolve)
         self.assertIn("Ed25519PublicKey.from_public_bytes(public_key).verify", resolve)
 
