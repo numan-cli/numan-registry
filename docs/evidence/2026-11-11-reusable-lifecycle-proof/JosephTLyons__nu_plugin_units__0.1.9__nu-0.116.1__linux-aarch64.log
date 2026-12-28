@@ -1,0 +1,128 @@
+package=JosephTLyons/nu_plugin_units
+package_version=0.1.9
+nu_version=0.116.1
+started_at=2026-11-11T12:07:32Z
+platform=linux/aarch64
+runner_image=ubuntu24-arm64 20261101.172.1
+uname=Linux runnervmkb2gk 7.0.0-1017-azure #17~24.04.1-Ubuntu SMP PREEMPT Thu Sep 24 19:06:39 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+numan_version=numan 0.4.0
+numan_source=release-asset
+numan_asset_url=https://github.com/numan-cli/numan/releases/download/v0.4.0/numan-0.4.0-aarch64-unknown-linux-gnu.tar.gz
+numan_sha256=8df6aac5890ca432cf7b757f2819331cadcf96bb0b2c360fd60faf411d7e4c3e
+candidate_index_sha256=d2bb346312c636fa1276018c83de95bc5b75369975fb6d785d1a1b63b18c7cd0
+nu_archive_url=https://github.com/nushell/nushell/releases/download/0.116.1/nu-0.116.1-aarch64-unknown-linux-gnu.tar.gz
+nu_archive_sha256=e7bbb1639253fb83e2391600b957ba3e918f04a2c81850e9f30a68cb1ef20ef8
+nu_exe_sha256=8d63a5089023b062ce15a7d4e5b7d7e8420e412c2c5ef68aefe5ab9875e58633
+commands=["init","registry sync","search","info","install","activate","doctor","list","deactivate","remove","gc"]
+command: lifecycle-prove --package JosephTLyons/nu_plugin_units --package-version 0.1.9 --candidate-index registry/index.json --commands-json ["init","registry sync","search","info","install","activate","doctor","list","deactivate","remove","gc"] --numan /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --nu /home/runner/work/_temp/nu/nu-0.116.1-aarch64-unknown-linux-gnu/nu
+isolated Nu probe: {"version": "0.116.1", "plugin_path": "/tmp/numan-lifecycle-prove-tdpuyqwq/lifecycle-home/xdg/config/nushell/plugin.msgpackz", "data_dir": "/tmp/numan-lifecycle-prove-tdpuyqwq/lifecycle-home/xdg/data/nushell", "vendor": ["/tmp/numan-lifecycle-prove-tdpuyqwq/lifecycle-home/xdg/vendor/nushell/vendor/autoload", "/tmp/numan-lifecycle-prove-tdpuyqwq/lifecycle-home/xdg/data/nushell/vendor/autoload"]}
+Nu SHA256: 8d63a5089023b062ce15a7d4e5b7d7e8420e412c2c5ef68aefe5ab9875e58633
+Numan SHA256: 8df6aac5890ca432cf7b757f2819331cadcf96bb0b2c360fd60faf411d7e4c3e
+package: JosephTLyons/nu_plugin_units
+numan:   /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan
+nu:      /home/runner/work/_temp/nu/nu-0.116.1-aarch64-unknown-linux-gnu/nu
+root:    /tmp/numan-lifecycle-prove-tdpuyqwq
+
+candidate package version: 0.1.9
+candidate file SHA256: d2bb346312c636fa1276018c83de95bc5b75369975fb6d785d1a1b63b18c7cd0
+==> init: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq init
+Configured official registry 'official' at https://numan-cli.github.io/numan-registry/index.json.
+Initialized Numan at '/tmp/numan-lifecycle-prove-tdpuyqwq'.
+  Nu executable: /tmp/numan-lifecycle-prove-shim-cpwdbs_w/nu
+  Nu version:    0.116.1
+  Plugin registry: /tmp/numan-lifecycle-prove-tdpuyqwq/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+  Platform:      aarch64-unknown-linux-gnu
+  Vendor autoload: /tmp/numan-lifecycle-prove-tdpuyqwq/lifecycle-home/xdg/data/nushell/vendor/autoload
+
+Next steps:
+  1. Sync the registry index:
+     numan registry sync
+  2. Prove it works (installs + activates a package for your Nu):
+     numan try
+  3. Or search and install manually:
+     numan search <query>
+     numan install owner/name
+     numan activate
+
+Run 'numan doctor' to verify setup and apply safe repairs (use 'numan doctor --scan' for report-only output).
+Install tab completion: run 'numan completions nushell' (writes to Nushell vendor autoload; use --print for manual install steps).
+==> remove official test-root registry: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq registry remove official
+Removed registry 'official'.
+==> add signed candidate registry: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq registry add lifecycle-candidate http://127.0.0.1:43683/index.json --key KghnAg2fFPYXIO6kfbpB95DJ/ie/ma7AdDlau51afg4=
+Added registry 'lifecycle-candidate'.
+  URL: http://127.0.0.1:43683/index.json
+  Fingerprint: sha256:096c59602a7fb1e71f7e20d900be8c26e33a6541697498cd8e4f709cc9e0ea48
+
+Run 'numan registry sync' to fetch the index.
+==> registry sync: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq registry sync
+Syncing 'lifecycle-candidate' from http://127.0.0.1:43683/index.json...
+  Synced 'lifecycle-candidate' successfully (key_id: lifecycle-candidate, index_sha256: 61bc5d75).
+==> search: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq search nu_plugin_units
+Found 1 package(s) matching 'nu_plugin_units':
+checked against: Nu 0.116.1 (aarch64-unknown-linux-gnu)
+
+  JosephTLyons/nu_plugin_units  v0.1.9  [plugin]
+    A Nushell plugin for easily converting between common units. CI-built from JosephTLyons/nu_plugin_units@v0.1.9 and pinned + hash-verified + signed downstream in numan-registry.
+==> info: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq info JosephTLyons/nu_plugin_units
+Package:    JosephTLyons/nu_plugin_units
+Type:       plugin
+Status:     verified upstream artifact
+Description: A Nushell plugin for easily converting between common units. CI-built from JosephTLyons/nu_plugin_units@v0.1.9 and pinned + hash-verified + signed downstream in numan-registry.
+Repository: https://github.com/JosephTLyons/nu_plugin_units
+Tags:       plugin, units, conversion, ci-built
+Your Nu:    0.116.1 (aarch64-unknown-linux-gnu)
+
+Versions:
+  v0.1.9  [nu >=0.116.0 <0.117.0]  (compatible)
+    tested with: 0.116.1
+    source git:  https://github.com/JosephTLyons/nu_plugin_units
+    source rev:  ecdecaf1895f25a50cd61c3d7984cfbbafcfb802
+    cargo_name:  nu_plugin_units
+    platform: aarch64-unknown-linux-gnu
+    platform: aarch64-apple-darwin
+    platform: x86_64-pc-windows-msvc
+    platform: x86_64-unknown-linux-gnu
+
+Note: verified means provenance, integrity, and install/activate
+checks were recorded. Numan has not security-audited the upstream source.
+==> install: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq install JosephTLyons/nu_plugin_units@0.1.9
+✓ Installed JosephTLyons/nu_plugin_units@0.1.9 to /tmp/numan-lifecycle-prove-tdpuyqwq/packages/plugins/JosephTLyons/nu_plugin_units/0.1.9-8f6af1ee
+==> activate: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq activate JosephTLyons/nu_plugin_units
+
+Plugin registration
+  JosephTLyons/nu_plugin_units -> /tmp/numan-lifecycle-prove-tdpuyqwq/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+
+✓ Registered JosephTLyons/nu_plugin_units — takes effect in future Nu sessions (not the current shell)
+==> doctor: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq doctor
+Numan doctor — /tmp/numan-lifecycle-prove-tdpuyqwq
+
+Initialization
+  · PATH Nu: 0.116.1
+  · Managed Nu: not installed
+
+Activation
+  · Plugin 'JosephTLyons/nu_plugin_units' has an activation record (Issue #22). Deactivate is available; active remove stays gated (deactivate first). Active update is opt-in via NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly (default off): deactivate→upgrade→activate (https://github.com/numan-cli/numan/issues/22).
+    Fix: Remove: `numan deactivate <pkg>`, then `numan remove <pkg>`. Update: set NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly, then `numan update <pkg>` orchestrates deactivate→upgrade→activate; otherwise active update is gated (default off). See docs/active-plugin-gate.md.
+
+nupm coexistence
+  · nupm home not configured (pass --nupm-home or set NUPM_HOME)
+
+Summary: 0 error(s), 0 warning(s)
+==> list: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq list
+Installed packages (1):
+
+  JosephTLyons/nu_plugin_units  v0.1.9  [plugin]  activated
+==> deactivate: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq deactivate JosephTLyons/nu_plugin_units
+
+Plugin deactivation
+  JosephTLyons/nu_plugin_units (units) <- /tmp/numan-lifecycle-prove-tdpuyqwq/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+
+✓ Unregistered JosephTLyons/nu_plugin_units — takes effect in future Nu sessions (not the current shell)
+==> remove: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq remove --yes JosephTLyons/nu_plugin_units
+(audit) explicit --yes accepted for package removal; proceeding without interactive prompt.
+✓ Removed JosephTLyons/nu_plugin_units
+==> gc: /home/runner/work/_temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-tdpuyqwq gc
+No orphaned packages found.
+OK: lifecycle-prove passed.
+finished_at=2026-11-11T12:07:33Z
+exit_code=0

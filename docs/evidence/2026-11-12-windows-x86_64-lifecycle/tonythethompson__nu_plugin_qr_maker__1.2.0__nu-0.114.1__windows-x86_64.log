@@ -1,0 +1,128 @@
+package=tonythethompson/nu_plugin_qr_maker
+package_version=1.2.0
+platform=windows/x86_64
+runner_image=local-windows-x64
+nu_version=0.114.1
+nu_archive_url=https://github.com/nushell/nushell/releases/download/0.114.1/nu-0.114.1-x86_64-pc-windows-msvc.zip
+nu_archive_sha256=71a88cb74f51a9fdd91003273fb1f3361d7b393fb3a03014f43e5f111df9666f
+nu_exe_sha256=49fb6abfefc74325d398138ce4d3dc0e9ea68aac5a739e638e0f00cb081e445f
+numan_version=numan 0.4.0
+numan_source=local-debug-build
+numan_sha256=10d68691018b825317d7514180c8ca9a53650d4cb649d7f9eb01fc61006aee08
+candidate_index=.tmp/qr-staging.json
+candidate_index_sha256=998c913f214c8b74c05060de227d6eec33977f831f7cb3f898b74e23f1515f99
+started_at=2026-11-12T03:09:49Z
+uname=MINGW64_NT-10.0-26300 B550F 3.6.10-5a1665c8.x86_64 2026-09-28 10:40 UTC x86_64 Msys
+
+isolated Nu probe: {"version": "0.114.1", "plugin_path": "D:\\Temp\\numan-lifecycle-prove-26wh_r2b\\lifecycle-home\\xdg\\config\\nushell\\plugin.msgpackz", "data_dir": "D:\\Temp\\numan-lifecycle-prove-26wh_r2b\\lifecycle-home\\xdg\\data\\nushell", "vendor": ["C:\\ProgramData\\nushell\\vendor\\autoload", "D:\\Temp\\numan-lifecycle-prove-26wh_r2b\\lifecycle-home\\xdg\\data\\nushell\\vendor\\autoload"]}
+Nu SHA256: 49fb6abfefc74325d398138ce4d3dc0e9ea68aac5a739e638e0f00cb081e445f
+Numan SHA256: 10d68691018b825317d7514180c8ca9a53650d4cb649d7f9eb01fc61006aee08
+package: tonythethompson/nu_plugin_qr_maker
+numan:   D:\Dev\numan_workspace\numan\target\debug\numan.exe
+nu:      D:\Dev\numan_workspace\numan-registry\.tmp\nu-0.114.1\extracted\nu.exe
+root:    D:\Temp\numan-lifecycle-prove-26wh_r2b
+
+candidate package version: 1.2.0
+candidate file SHA256: 998c913f214c8b74c05060de227d6eec33977f831f7cb3f898b74e23f1515f99
+==> init: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b init
+Configured official registry 'official' at https://numan-cli.github.io/numan-registry/index.json.
+Initialized Numan at 'D:\Temp\numan-lifecycle-prove-26wh_r2b'.
+  Nu executable: D:\Temp\numan-lifecycle-prove-shim-gbx9fydq\nu.exe
+  Nu version:    0.114.1
+  Plugin registry: D:\Temp\numan-lifecycle-prove-26wh_r2b\lifecycle-home\xdg\config\nushell\plugin.msgpackz
+  Platform:      x86_64-pc-windows-msvc
+  Vendor autoload: D:\Temp\numan-lifecycle-prove-26wh_r2b\lifecycle-home\xdg\data\nushell\vendor\autoload
+
+Next steps:
+  1. Sync the registry index:
+     numan registry sync
+  2. Prove it works (installs + activates a package for your Nu):
+     numan try
+  3. Or search and install manually:
+     numan search <query>
+     numan install owner/name
+     numan activate
+
+Run 'numan doctor' to verify setup and apply safe repairs (use 'numan doctor --scan' for report-only output).
+Install tab completion: run 'numan completions nushell' (writes to Nushell vendor autoload; use --print for manual install steps).
+==> remove official test-root registry: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b registry remove official
+Removed registry 'official'.
+==> add signed candidate registry: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b registry add lifecycle-candidate http://127.0.0.1:53437/index.json --key cLkYRol01+qloIxXv5rO1pB59ln7SpfXZWmkc3mMHTQ=
+Added registry 'lifecycle-candidate'.
+  URL: http://127.0.0.1:53437/index.json
+  Fingerprint: sha256:6e8442c1f402f51003f5a700c39e618df7c045e4c5cd0927daf451b59b7d7179
+
+Run 'numan registry sync' to fetch the index.
+==> registry sync: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b registry sync
+Syncing 'lifecycle-candidate' from http://127.0.0.1:53437/index.json...
+  Synced 'lifecycle-candidate' successfully (key_id: lifecycle-candidate, index_sha256: b4561c75).
+==> search: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b search nu_plugin_qr_maker
+Found 1 package(s) matching 'nu_plugin_qr_maker':
+checked against: Nu 0.114.1 (x86_64-pc-windows-msvc)
+
+  tonythethompson/nu_plugin_qr_maker  v1.2.0  [plugin] [provisional]
+    Create QR codes in the terminal from Nushell pipelines. CI-built from tonythethompson/nu_plugin_qr_maker@v1.2.0 and pinned + hash-verified + signed downstream in numan-registry.
+==> info: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b info tonythethompson/nu_plugin_qr_maker
+Package:    tonythethompson/nu_plugin_qr_maker
+Type:       plugin
+Status:     verified upstream artifact
+Description: Create QR codes in the terminal from Nushell pipelines. CI-built from tonythethompson/nu_plugin_qr_maker@v1.2.0 and pinned + hash-verified + signed downstream in numan-registry.
+Repository: https://github.com/tonythethompson/nu_plugin_qr_maker
+Tags:       plugin, qr, terminal, ci-built, fork
+Your Nu:    0.114.1 (x86_64-pc-windows-msvc)
+
+Versions:
+  v1.2.0  [nu >=0.114.0 <0.115.0]  (compatible)
+    evidence:    provisional — lifecycle-prove pending: ingested from CI build artifacts; clean-root prove against real Nu deferred to staging CI
+    source git:  https://github.com/tonythethompson/nu_plugin_qr_maker
+    source rev:  52e8835b4e19e331aba1e9cf3da24ea07cff7de9
+    cargo_name:  nu_plugin_qr_maker
+    platform: aarch64-unknown-linux-gnu
+    platform: x86_64-pc-windows-msvc
+    platform: aarch64-apple-darwin
+    platform: x86_64-unknown-linux-gnu
+
+Note: verified means provenance, integrity, and install/activate
+checks were recorded. Numan has not security-audited the upstream source.
+==> install: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b install tonythethompson/nu_plugin_qr_maker@1.2.0
+✓ Installed tonythethompson/nu_plugin_qr_maker@1.2.0 to D:\Temp\numan-lifecycle-prove-26wh_r2b\packages\plugins\tonythethompson\nu_plugin_qr_maker\1.2.0-a2c0e875
+! This package has not been lifecycle-tested. It passed integrity checks. (lifecycle-prove pending: ingested from CI build artifacts; clean-root prove against real Nu deferred to staging CI)
+==> activate: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b activate tonythethompson/nu_plugin_qr_maker
+
+Plugin registration
+  tonythethompson/nu_plugin_qr_maker -> D:\Temp\numan-lifecycle-prove-26wh_r2b\lifecycle-home\xdg\config\nushell\plugin.msgpackz
+
+✓ Registered tonythethompson/nu_plugin_qr_maker — takes effect in future Nu sessions (not the current shell)
+==> doctor: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b doctor
+Numan doctor — D:\Temp\numan-lifecycle-prove-26wh_r2b
+
+Initialization
+  · PATH Nu: 0.114.1
+  · Managed Nu: not installed
+
+Activation
+  · Plugin 'tonythethompson/nu_plugin_qr_maker' has an activation record (Issue #22). Deactivate is available; active remove stays gated (deactivate first). Active update is opt-in via NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly (default off): deactivate→upgrade→activate (https://github.com/numan-cli/numan/issues/22).
+    Fix: Remove: `numan deactivate <pkg>`, then `numan remove <pkg>`. Update: set NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly, then `numan update <pkg>` orchestrates deactivate→upgrade→activate; otherwise active update is gated (default off). See docs/active-plugin-gate.md.
+
+nupm coexistence
+  · nupm home not configured (pass --nupm-home or set NUPM_HOME)
+
+Summary: 0 error(s), 0 warning(s)
+==> list: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b list
+Installed packages (1):
+
+  tonythethompson/nu_plugin_qr_maker  v1.2.0  [plugin]  activated
+==> deactivate: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b deactivate tonythethompson/nu_plugin_qr_maker
+
+Plugin deactivation
+  tonythethompson/nu_plugin_qr_maker (qr_maker) <- D:\Temp\numan-lifecycle-prove-26wh_r2b\lifecycle-home\xdg\config\nushell\plugin.msgpackz
+
+✓ Unregistered tonythethompson/nu_plugin_qr_maker — takes effect in future Nu sessions (not the current shell)
+==> remove: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b remove --yes tonythethompson/nu_plugin_qr_maker
+(audit) explicit --yes accepted for package removal; proceeding without interactive prompt.
+✓ Removed tonythethompson/nu_plugin_qr_maker
+==> gc: D:\Dev\numan_workspace\numan\target\debug\numan.exe --root D:\Temp\numan-lifecycle-prove-26wh_r2b gc
+No orphaned packages found.
+OK: lifecycle-prove passed.
+finished_at=2026-11-12T03:10:17Z
+exit_code=0

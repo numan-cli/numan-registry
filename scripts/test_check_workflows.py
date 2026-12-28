@@ -137,11 +137,33 @@ class CheckWorkflowsTests(unittest.TestCase):
         ) as wf, patch.object(
             check_workflows, "validate_workflows", return_value=[]
         ) as vw, patch("builtins.print") as pr:
-            rc = check_workflows.main()
+            rc = check_workflows.main([])
         self.assertEqual(rc, 0)
-        wf.assert_called_once_with(root)
+        wf.assert_called_once_with(root, include_untracked=False)
         vw.assert_called_once_with(root, files=fake_files)
         pr.assert_called_once_with("validated 1 workflow files")
+
+    def test_include_untracked_validates_untracked_files(self):
+        add_workflow(self.root, "ci.yml", VALID)
+        add_workflow(self.root, "draft.yml", MALFORMED, tracked=False)
+        errors = check_workflows.validate_workflows(
+            self.root, include_untracked=True
+        )
+        self.assertEqual(len(errors), 1)
+        self.assertIn("draft.yml", errors[0])
+
+    def test_main_can_include_untracked_workflows(self):
+        root = Path(check_workflows.__file__).resolve().parent.parent
+        fake_files = [root / ".github" / "workflows" / "only.yml"]
+        with patch.object(
+            check_workflows, "workflow_files", return_value=fake_files
+        ) as wf, patch.object(
+            check_workflows, "validate_workflows", return_value=[]
+        ) as vw, patch("builtins.print"):
+            rc = check_workflows.main(["--include-untracked"])
+        self.assertEqual(rc, 0)
+        wf.assert_called_once_with(root, include_untracked=True)
+        vw.assert_called_once_with(root, files=fake_files)
 
     def test_invalid_non_first_workflow_still_found(self):
         add_workflow(self.root, "a.yml", VALID)
@@ -150,6 +172,8 @@ class CheckWorkflowsTests(unittest.TestCase):
         errors = check_workflows.validate_workflows(self.root)
         self.assertEqual(len(errors), 1)
         self.assertIn("c.yml", errors[0])
+
+
 
 
 if __name__ == "__main__":

@@ -1,0 +1,128 @@
+package=wangjiawen2013/nu_plugin_charton
+package_version=0.9.0
+nu_version=0.116.1
+started_at=2026-11-12T12:32:22Z
+platform=linux/aarch64
+runner_image=unknown unknown
+uname=Linux 8e842c7ed2ea 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+numan_version=numan 0.4.0
+numan_source=release-asset
+numan_asset_url=https://github.com/numan-cli/numan/releases/download/v0.4.0/numan-0.4.0-aarch64-unknown-linux-gnu.tar.gz
+numan_sha256=8df6aac5890ca432cf7b757f2819331cadcf96bb0b2c360fd60faf411d7e4c3e
+candidate_index_sha256=f547a2d976eaaffe5ccd552191a2a4cb5f6545f573608d083b526b7048da423a
+nu_archive_url=https://github.com/nushell/nushell/releases/download/0.116.1/nu-0.116.1-aarch64-unknown-linux-gnu.tar.gz
+nu_archive_sha256=e7bbb1639253fb83e2391600b957ba3e918f04a2c81850e9f30a68cb1ef20ef8
+nu_exe_sha256=8d63a5089023b062ce15a7d4e5b7d7e8420e412c2c5ef68aefe5ab9875e58633
+commands=["init","registry sync","search","info","install","activate","doctor","list","deactivate","remove","gc"]
+command: lifecycle-prove --package wangjiawen2013/nu_plugin_charton --package-version 0.9.0 --candidate-index registry/index.json --commands-json ["init","registry sync","search","info","install","activate","doctor","list","deactivate","remove","gc"] --numan /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --nu /tmp/runner-temp/nu/nu-0.116.1-aarch64-unknown-linux-gnu/nu
+isolated Nu probe: {"version": "0.116.1", "plugin_path": "/tmp/numan-lifecycle-prove-2y0mcuyi/lifecycle-home/xdg/config/nushell/plugin.msgpackz", "data_dir": "/tmp/numan-lifecycle-prove-2y0mcuyi/lifecycle-home/xdg/data/nushell", "vendor": ["/tmp/numan-lifecycle-prove-2y0mcuyi/lifecycle-home/xdg/vendor/nushell/vendor/autoload", "/tmp/numan-lifecycle-prove-2y0mcuyi/lifecycle-home/xdg/data/nushell/vendor/autoload"]}
+Nu SHA256: 8d63a5089023b062ce15a7d4e5b7d7e8420e412c2c5ef68aefe5ab9875e58633
+Numan SHA256: 8df6aac5890ca432cf7b757f2819331cadcf96bb0b2c360fd60faf411d7e4c3e
+package: wangjiawen2013/nu_plugin_charton
+numan:   /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan
+nu:      /tmp/runner-temp/nu/nu-0.116.1-aarch64-unknown-linux-gnu/nu
+root:    /tmp/numan-lifecycle-prove-2y0mcuyi
+
+candidate package version: 0.9.0
+candidate file SHA256: f547a2d976eaaffe5ccd552191a2a4cb5f6545f573608d083b526b7048da423a
+==> init: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi init
+Configured official registry 'official' at https://numan-cli.github.io/numan-registry/index.json.
+Initialized Numan at '/tmp/numan-lifecycle-prove-2y0mcuyi'.
+  Nu executable: /tmp/numan-lifecycle-prove-shim-i__odpi1/nu
+  Nu version:    0.116.1
+  Plugin registry: /tmp/numan-lifecycle-prove-2y0mcuyi/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+  Platform:      aarch64-unknown-linux-gnu
+  Vendor autoload: /tmp/numan-lifecycle-prove-2y0mcuyi/lifecycle-home/xdg/data/nushell/vendor/autoload
+
+Next steps:
+  1. Sync the registry index:
+     numan registry sync
+  2. Prove it works (installs + activates a package for your Nu):
+     numan try
+  3. Or search and install manually:
+     numan search <query>
+     numan install owner/name
+     numan activate
+
+Run 'numan doctor' to verify setup and apply safe repairs (use 'numan doctor --scan' for report-only output).
+Install tab completion: run 'numan completions nushell' (writes to Nushell vendor autoload; use --print for manual install steps).
+==> remove official test-root registry: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi registry remove official
+Removed registry 'official'.
+==> add signed candidate registry: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi registry add lifecycle-candidate http://127.0.0.1:46391/index.json --key 6Q1j85NmCTpKk2qylw5J039aPxystFdnVjUNYu4lkjs=
+Added registry 'lifecycle-candidate'.
+  URL: http://127.0.0.1:46391/index.json
+  Fingerprint: sha256:e85c36e94c200f34a7e2ac1cbec000da21a676b9d2f848d54215a8c1975b1442
+
+Run 'numan registry sync' to fetch the index.
+==> registry sync: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi registry sync
+Syncing 'lifecycle-candidate' from http://127.0.0.1:46391/index.json...
+  Synced 'lifecycle-candidate' successfully (key_id: lifecycle-candidate, index_sha256: 7031cc50).
+==> search: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi search nu_plugin_charton
+Found 1 package(s) matching 'nu_plugin_charton':
+checked against: Nu 0.116.1 (aarch64-unknown-linux-gnu)
+
+  wangjiawen2013/nu_plugin_charton  v0.9.0  [plugin]
+    Turn Nushell pipeline tables into charts, rendered inline in the terminal or saved as SVG/PNG. CI-built from wangjiawen2013/charton@v0.9.0 and pinned + hash-verified + signed downstream in numan-registry.
+==> info: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi info wangjiawen2013/nu_plugin_charton
+Package:    wangjiawen2013/nu_plugin_charton
+Type:       plugin
+Status:     verified upstream artifact
+Description: Turn Nushell pipeline tables into charts, rendered inline in the terminal or saved as SVG/PNG. CI-built from wangjiawen2013/charton@v0.9.0 and pinned + hash-verified + signed downstream in numan-registry.
+Repository: https://github.com/wangjiawen2013/charton
+Tags:       plugin, charts, visualization, ci-built
+Your Nu:    0.116.1 (aarch64-unknown-linux-gnu)
+
+Versions:
+  v0.9.0  [nu >=0.116.0 <0.117.0]  (compatible)
+    tested with: 0.116.1
+    source git:  https://github.com/wangjiawen2013/charton
+    source rev:  c36e794a3c5b03c53b033352b432daf0ad80e962
+    cargo_name:  nu_plugin_charton
+    platform: x86_64-unknown-linux-gnu
+    platform: aarch64-unknown-linux-gnu
+    platform: aarch64-apple-darwin
+    platform: x86_64-pc-windows-msvc
+
+Note: verified means provenance, integrity, and install/activate
+checks were recorded. Numan has not security-audited the upstream source.
+==> install: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi install wangjiawen2013/nu_plugin_charton@0.9.0
+✓ Installed wangjiawen2013/nu_plugin_charton@0.9.0 to /tmp/numan-lifecycle-prove-2y0mcuyi/packages/plugins/wangjiawen2013/nu_plugin_charton/0.9.0-115f3e87
+==> activate: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi activate wangjiawen2013/nu_plugin_charton
+
+Plugin registration
+  wangjiawen2013/nu_plugin_charton -> /tmp/numan-lifecycle-prove-2y0mcuyi/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+
+✓ Registered wangjiawen2013/nu_plugin_charton — takes effect in future Nu sessions (not the current shell)
+==> doctor: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi doctor
+Numan doctor — /tmp/numan-lifecycle-prove-2y0mcuyi
+
+Initialization
+  · PATH Nu: 0.116.1
+  · Managed Nu: not installed
+
+Activation
+  · Plugin 'wangjiawen2013/nu_plugin_charton' has an activation record (Issue #22). Deactivate is available; active remove stays gated (deactivate first). Active update is opt-in via NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly (default off): deactivate→upgrade→activate (https://github.com/numan-cli/numan/issues/22).
+    Fix: Remove: `numan deactivate <pkg>`, then `numan remove <pkg>`. Update: set NUMAN_ENABLE_ACTIVE_PLUGIN_MUTATION=1 exactly, then `numan update <pkg>` orchestrates deactivate→upgrade→activate; otherwise active update is gated (default off). See docs/active-plugin-gate.md.
+
+nupm coexistence
+  · nupm home not configured (pass --nupm-home or set NUPM_HOME)
+
+Summary: 0 error(s), 0 warning(s)
+==> list: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi list
+Installed packages (1):
+
+  wangjiawen2013/nu_plugin_charton  v0.9.0  [plugin]  activated
+==> deactivate: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi deactivate wangjiawen2013/nu_plugin_charton
+
+Plugin deactivation
+  wangjiawen2013/nu_plugin_charton (charton) <- /tmp/numan-lifecycle-prove-2y0mcuyi/lifecycle-home/xdg/config/nushell/plugin.msgpackz
+
+✓ Unregistered wangjiawen2013/nu_plugin_charton — takes effect in future Nu sessions (not the current shell)
+==> remove: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi remove --yes wangjiawen2013/nu_plugin_charton
+(audit) explicit --yes accepted for package removal; proceeding without interactive prompt.
+✓ Removed wangjiawen2013/nu_plugin_charton
+==> gc: /tmp/runner-temp/numan/numan-0.4.0-aarch64-unknown-linux-gnu/numan --root /tmp/numan-lifecycle-prove-2y0mcuyi gc
+No orphaned packages found.
+OK: lifecycle-prove passed.
+finished_at=2026-11-12T12:34:33Z
+exit_code=0
