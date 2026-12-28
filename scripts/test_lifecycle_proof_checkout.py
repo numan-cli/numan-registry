@@ -14,7 +14,7 @@ from test_lifecycle_proof_support import SCRIPTS, workflow_executor
 
 
 class RegistryCheckoutWorkflowTests(unittest.TestCase):
-    def test_all_jobs_reject_normalized_numan_checkout_paths(self):
+    def test_all_jobs_reject_normalized_reserved_checkout_paths(self):
         workflow_path = SCRIPTS.parent / ".github" / "workflows" / "lifecycle-proof.yml"
         text = workflow_path.read_text(encoding="utf-8")
         data, node = workflow_executor.load_workflow(workflow_path)
@@ -22,6 +22,9 @@ class RegistryCheckoutWorkflowTests(unittest.TestCase):
             "_numan",
             "./_numan/registry",
             ".\\_NuMaN\\registry\\",
+            "_workflow",
+            "./_workflow/scripts",
+            ".\\_WoRkFlOw\\scripts\\",
         )
 
         for job_name in ("plan", "prove", "collect"):

@@ -153,7 +153,7 @@ class PlatformGapWorkflowTests(unittest.TestCase):
         )
         self.assertIn("format(", env["PROOF_ARTIFACTS"])
 
-    def test_each_job_checks_out_the_registry_source(self):
+    def test_external_registry_snapshot_is_data_and_workflow_code_stays_trusted(self):
         engine = check_workflows.load_workflow(
             (self.root / ".github" / "workflows" / "lifecycle-proof.yml").read_text(
                 encoding="utf-8"
@@ -163,22 +163,54 @@ class PlatformGapWorkflowTests(unittest.TestCase):
             steps = engine["jobs"][job_name]["steps"]
             by_name = {step.get("name"): step for step in steps if step.get("name")}
             self.assertIn("Validate registry checkout", by_name)
-            self.assertIn("Check out registry (external)", by_name)
             self.assertIn("Check out caller repository", by_name)
-            external = by_name["Check out registry (external)"]
-            self.assertEqual(external["if"], "env.PROOF_REGISTRY_REPOSITORY != ''")
+            trusted = by_name["Check out trusted workflow code"]
+            self.assertEqual(trusted["if"], "env.PROOF_REGISTRY_REPOSITORY != ''")
             self.assertEqual(
-                external["with"]["repository"], "${{ env.PROOF_REGISTRY_REPOSITORY }}"
+                trusted["with"]["repository"],
+                "${{ job.workflow_repository || github.repository }}",
             )
-            expected_ref = (
-                "${{ env.PROOF_REGISTRY_REF }}"
-                if job_name == "plan"
-                else "${{ needs.plan.outputs.registry_sha }}"
-            )
-            self.assertEqual(external["with"]["ref"], expected_ref)
             self.assertEqual(
-                external["with"]["path"], "${{ env.PROOF_REGISTRY_CHECKOUT }}"
+                trusted["with"]["ref"],
+                "${{ job.workflow_sha || github.workflow_sha }}",
             )
+            self.assertEqual(
+                trusted["with"]["path"], "${{ env.PROOF_CODE_CHECKOUT }}"
+            )
+            self.assertNotIn("needs.plan.outputs.registry_sha", str(steps))
+            if job_name == "plan":
+                external = by_name["Check out registry (external)"]
+                self.assertGreater(steps.index(trusted), steps.index(external))
+                self.assertEqual(
+                    external["if"], "env.PROOF_REGISTRY_REPOSITORY != ''"
+                )
+                self.assertEqual(
+                    external["with"]["repository"],
+                    "${{ env.PROOF_REGISTRY_REPOSITORY }}",
+                )
+                self.assertEqual(external["with"]["ref"], "${{ env.PROOF_REGISTRY_REF }}")
+                self.assertEqual(
+                    external["with"]["path"], "${{ env.PROOF_REGISTRY_CHECKOUT }}"
+                )
+                upload = next(
+                    step
+                    for step in steps
+                    if step.get("uses", "").startswith("actions/upload-artifact@")
+                    and step.get("if") == "env.PROOF_REGISTRY_REPOSITORY != ''"
+                )
+                self.assertEqual(
+                    upload["with"]["name"],
+                    "${{ env.PROOF_ARTIFACT_PREFIX }}-registry-index",
+                )
+            else:
+                self.assertNotIn("Check out registry (external)", by_name)
+            if job_name == "prove":
+                download = by_name["Download pinned registry index"]
+                self.assertEqual(
+                    download["with"]["name"],
+                    "${{ env.PROOF_ARTIFACT_PREFIX }}-registry-index",
+                )
+                self.assertEqual(download["with"]["path"], "${{ runner.temp }}")
             reusable = by_name["Check out reusable workflow repository"]
             self.assertIn("job.workflow_repository", reusable["if"])
             self.assertEqual(
@@ -205,9 +237,20 @@ class PlatformGapWorkflowTests(unittest.TestCase):
         self.assertEqual(
             plan_step["working-directory"], "${{ env.PROOF_REGISTRY_CHECKOUT }}"
         )
+        self.assertIn(
+            "${PROOF_CODE_RELATIVE}/scripts/lifecycle_proof_plan.py",
+            plan_step["run"],
+        )
+        self.assertIn(
+            "format('{0}/_workflow'",
+            engine["env"]["PROOF_CODE_CHECKOUT"],
+        )
+        self.assertIn(
+            "inputs.registry_repository && '_workflow'",
+            engine["env"]["PROOF_CODE_RELATIVE"],
+        )
         expected_steps = {
             "prove": (
-                "Install proof dependencies",
                 "Run lifecycle proof",
                 "Run lifecycle proof (Windows)",
                 "Emit index proof record",
@@ -226,6 +269,26 @@ class PlatformGapWorkflowTests(unittest.TestCase):
                 name: "${{ env.PROOF_REGISTRY_CHECKOUT }}" for name in step_names
             }
             self.assertEqual(actual, expected)
+        prove_steps = {
+            step.get("name"): step for step in engine["jobs"]["prove"]["steps"]
+        }
+        self.assertEqual(
+            prove_steps["Install proof dependencies"]["working-directory"],
+            "${{ env.PROOF_CODE_CHECKOUT }}",
+        )
+        for name in (
+            "Run lifecycle proof",
+            "Run lifecycle proof (Windows)",
+            "Emit index proof record",
+            "Emit index proof record (Windows)",
+        ):
+            self.assertIn("PROOF_CODE_RELATIVE", prove_steps[name]["run"])
+        collect_step = next(
+            step
+            for step in engine["jobs"]["collect"]["steps"]
+            if step.get("name") == "Collect proof records"
+        )
+        self.assertIn("PROOF_CODE_RELATIVE", collect_step["run"])
 
     def test_pinned_linux_caller_keeps_package_nu_target_tuples(self):
         workflow_path = (
