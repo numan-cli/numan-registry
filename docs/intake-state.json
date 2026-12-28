@@ -106,7 +106,7 @@
       "type": "plugin",
       "version": "4.0.10",
       "platforms": "linux x64/arm64, macOS arm64 only",
-      "note": "ci-built via numan-plugins; no Windows (upstream build fails on Windows)",
+      "note": "ci-built via numan-plugins; no Windows (upstream build fails on Windows); Linux x86_64 lifecycle-prove passed 2026-11-11 with Nu 0.113.1; promoted to index.json as proven",
       "repo": "https://github.com/dead10ck/nu_plugin_dns",
       "spec": "specs/dead10ck-nu_plugin_dns-4.0.10.json"
     },
@@ -417,7 +417,7 @@
       "type": "plugin",
       "version": "1.9.0",
       "platforms": "Linux x86_64 + macOS tar.xz (nested cargo-dist paths)",
-      "note": "multi-OS upstream assets (.tar.xz)",
+      "note": "multi-OS upstream assets (.tar.xz); Linux x86_64 lifecycle-prove passed 2026-11-11 with Nu 0.103.0; promoted to index.json as proven",
       "repo": "https://github.com/fennewald/nu_plugin_net",
       "spec": "specs/fennewald-nu_plugin_net-1.9.0.json"
     },
@@ -430,7 +430,7 @@
       "platforms": "linux x64/aarch64, macOS aarch64, Windows x64",
       "repo": "https://github.com/galuszkak/nu_plugin_bigquery",
       "spec": "specs/galuszkak-nu_plugin_bigquery-0.3.0.json",
-      "note": "ci-built via numan-plugins; P6 provisional tier (GCP credential requirement)"
+      "note": "ci-built via numan-plugins; credentialed Windows x86_64 lifecycle-prove passed 2026-11-11 with Nu 0.114.1 (live BigQuery SELECT 1); promoted to index.json as proven"
     },
     {
       "id": "JosephTLyons/nu_plugin_units",
@@ -477,7 +477,7 @@
       "repo": "https://github.com/amtoine/nu-git-manager",
       "spec": "specs/amtoine-nu-git-manager-0.8.0.json",
       "pr": 12,
-      "note": "archived upstream mirror; deprecated; yanked (nu-parser-incompatible); provisional and production-excluded; no maintained public fork or successor found in the sources checked; watch-off; maintained alternative: fj0r/git.nu",
+      "note": "Windows lifecycle-prove failed on Nu 0.113.1 (parser incompatibility); marked provisional 2026-11-11. Archived upstream mirror; deprecated; yanked (nu-parser-incompatible); production-excluded; no maintained public fork or successor found in the sources checked; watch-off; maintained alternative: fj0r/git.nu",
       "alternative": "fj0r/git.nu",
       "watch_issue": "https://github.com/numan-cli/numan-registry/issues/109",
       "watch_status": "closed-not-planned",
@@ -629,7 +629,7 @@
       "source": "tag 0.7.0",
       "repo": "https://github.com/amtoine/nu-git-manager",
       "spec": "specs/amtoine-nu-git-manager-sugar-0.7.0.json",
-      "note": "archived upstream mirror; deprecated; yanked (nu-parser-incompatible); provisional and production-excluded; no maintained public fork or successor found in the sources checked; watch-off; maintained alternative: fj0r/git.nu",
+      "note": "Windows lifecycle-prove failed on Nu 0.113.1 (parser incompatibility); marked provisional 2026-11-11. Archived upstream mirror; deprecated; yanked (nu-parser-incompatible); production-excluded; no maintained public fork or successor found in the sources checked; watch-off; maintained alternative: fj0r/git.nu",
       "alternative": "fj0r/git.nu",
       "outreach": {
         "upstream_repo": "amtoine/nu-git-manager",
@@ -1041,19 +1041,23 @@
       "blocker": "evaluated under ADR 0001: rejected for fork stewardship; superseded by Nushell 0.111+ core builtin `clip` commands"
     },
     {
-      "id": "galuszkak/nu_plugin_bigquery",
-      "blocker": "requires GCP credentials; pending provisional evidence tier intake"
-    },
-    {
       "id": "abusch/nu_plugin_semver",
-      "blocker": "Linux/macOS tar.xz assets; pending multi-platform intake"
-    },
-    {
-      "id": "fennewald/nu_plugin_net",
       "blocker": "Linux/macOS tar.xz assets; pending multi-platform intake"
     }
   ],
   "changelog": [
+    {
+      "date": "2026-11-11",
+      "change": "Linux x86_64 lifecycle proofs passed for `fennewald/nu_plugin_net@1.9.0` (Nu 0.103.0) and `dead10ck/nu_plugin_dns@4.0.10` (Nu 0.113.1); both promoted to `evidence_tier: proven`."
+    },
+    {
+      "date": "2026-11-11",
+      "change": "Lifecycle triage: marked `Trivernis/nu-plugin-dialog@0.1.0`, `amtoine/nu-git-manager@0.8.0`, and `amtoine/nu-git-manager-sugar@0.7.0` provisional after their Windows failure logs; `dead10ck/nu_plugin_dns@4.0.10` and `fennewald/nu_plugin_net@1.9.0` were later restored to `proven` by the Linux proofs above."
+    },
+    {
+      "date": "2026-11-11",
+      "change": "galuszkak/nu_plugin_bigquery@0.3.0: credentialed Windows x86_64 lifecycle-prove passed on Nu 0.114.1; live BigQuery SELECT 1 returned 1; promoted to evidence_tier proven."
+    },
     {
       "date": "2026-11-12",
       "change": "Marked amtoine/nu-git-manager@0.8.0 and nu-git-manager-sugar@0.7.0 deprecated with the maintained alternative fj0r/git.nu; both remain yanked (nu-parser-incompatible), watch-off, and production-excluded."
