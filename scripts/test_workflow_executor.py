@@ -223,6 +223,34 @@ class EmitTests(unittest.TestCase):
 
 
 class WrapperResolutionTests(unittest.TestCase):
+    def test_external_registry_plan_uses_trusted_planner_code(self):
+        reusable_path = ROOT / workflow_executor.REUSABLE_WORKFLOW
+        reusable, _ = workflow_executor.load_workflow(reusable_path)
+        inputs = workflow_executor._workflow_call_defaults(reusable)
+        inputs.update(
+            {
+                "package": "fennewald/nu_plugin_net",
+                "package_version": "1.9.0",
+                "nu_version": "0.103.0",
+                "targets": '["linux/x86_64"]',
+                "registry_repository": "numan-cli/numan-registry",
+            }
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            external_root = Path(temporary)
+            registry = external_root / "registry"
+            registry.mkdir()
+            (registry / "index.json").write_bytes(
+                (ROOT / "registry" / "index.json").read_bytes()
+            )
+            outputs, _ = workflow_executor.run_plan_scaffold(
+                reusable, inputs, external_root, reusable_path
+            )
+
+            self.assertEqual(outputs["package"], "fennewald/nu_plugin_net")
+            self.assertEqual(outputs["package_version"], "1.9.0")
+            self.assertFalse((external_root / "_workflow").exists())
+
     def test_external_registry_plan_uses_the_execution_checkout(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -285,12 +313,12 @@ class EnvironmentExecutionTests(unittest.TestCase):
                 text=True,
                 check=False,
             )
+            self.assertFalse(marker.exists())
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             result.stdout.splitlines(), ["hello world", f"$(touch {marker})"]
         )
-        self.assertFalse(marker.exists())
 
     def test_github_env_rejects_multiline_format_explicitly(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -323,10 +351,10 @@ class EnvironmentExecutionTests(unittest.TestCase):
                 text=True,
                 check=False,
             )
+            self.assertFalse(marker.exists())
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, value)
-        self.assertFalse(marker.exists())
 
     def test_step_output_value_is_resolved_after_its_producer(self):
         job = "output-test-" + str(os.getpid())

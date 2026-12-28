@@ -2230,7 +2230,7 @@
       "package": "Trivernis/nu-plugin-dialog",
       "version": "0.1.0",
       "package_type": "plugin",
-      "nu_constraint": ">=0.107.0 <0.108.0",
+      "nu_constraint": ">=0.78.0 <0.79.0",
       "proof_nu_version": "0.107.0",
       "latest": true,
       "artifact_targets": [

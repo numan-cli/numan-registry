@@ -294,6 +294,11 @@ def run_plan_scaffold(
     """Run the reusable plan step on the host to resolve matrix/outputs."""
     ctx = _base_context(inputs)
     ctx["env"] = resolve_map(reusable.get("env", {}), ctx)
+    if inputs.get("registry_repository"):
+        # The external registry supplies index data, while executable planner
+        # code stays in the trusted workflow checkout.
+        trusted_root = reusable_path.resolve().parents[2]
+        ctx["env"]["PROOF_CODE_RELATIVE"] = _bash_path(trusted_root)
     with tempfile.TemporaryDirectory() as temporary:
         temp_path = Path(temporary)
         output = temp_path / "github-output"

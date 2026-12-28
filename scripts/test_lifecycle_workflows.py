@@ -238,6 +238,21 @@ class PlatformGapWorkflowTests(unittest.TestCase):
             prove_steps["Install proof dependencies"]["working-directory"],
             "${{ env.PROOF_CODE_CHECKOUT }}",
         )
+        collect = next(
+            step
+            for step in engine["jobs"]["collect"]["steps"]
+            if step.get("name") == "Collect proof records"
+        )
+        for name, output in (
+            ("PACKAGE", "package"),
+            ("PACKAGE_VERSION", "package_version"),
+            ("NU_VERSION", "nu_version"),
+        ):
+            self.assertEqual(
+                collect["env"][name], f"${{{{ needs.plan.outputs.{output} }}}}"
+            )
+            self.assertIn(f'"${{{name}}}"', collect["run"])
+        self.assertNotIn("${{ needs.plan.outputs.package", collect["run"])
 
     def test_pinned_linux_caller_keeps_package_nu_target_tuples(self):
         workflow_path = (

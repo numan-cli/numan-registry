@@ -941,14 +941,17 @@ jobs:
         shell: bash
         working-directory: ${{ env.PROOF_REGISTRY_CHECKOUT }}
         env:
+          PACKAGE: ${{ needs.plan.outputs.package }}
+          PACKAGE_VERSION: ${{ needs.plan.outputs.package_version }}
+          NU_VERSION: ${{ needs.plan.outputs.nu_version }}
           EXPECTED_TARGETS: ${{ needs.plan.outputs.matrix }}
         run: |
           set +e
           python "${PROOF_CODE_RELATIVE}/scripts/lifecycle_proof_collect.py" \
             --artifacts artifacts \
-            --package "${{ needs.plan.outputs.package }}" \
-            --package-version "${{ needs.plan.outputs.package_version }}" \
-            --nu-version "${{ needs.plan.outputs.nu_version }}" \
+            --package "${PACKAGE}" \
+            --package-version "${PACKAGE_VERSION}" \
+            --nu-version "${NU_VERSION}" \
             --expected-targets "${EXPECTED_TARGETS}" \
             --output proofs.json \
             --summary proofs.md \

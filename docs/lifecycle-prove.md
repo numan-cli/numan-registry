@@ -207,12 +207,15 @@ no `proof.json`. This catches drift between the workflow, the executor, and
 the scripts the workflow invokes.
 
 To add proofs for a new package, run the workflow with that package, version,
-Nu version, and target list, download the `lifecycle-proofs` artifact, copy the
-per-target logs into a new directory under `docs/evidence/`, append the proof
-records to the version's `proofs` array with each log's committed
-`evidence_url`, and run the schema, production-gate, unit, catalog, and parser
-checks before publishing. The run URL and artifact names belong in the
-evidence batch's `summary.json`.
+Nu version, and target list. Download the configured summary artifact
+(`lifecycle-proofs` by default, or the caller's `artifact_summary_prefix`
+override) for `proofs.json` and `proofs.md`. Also download each target artifact
+named `<artifact_prefix>-<target-label>`; those contain that target's log and
+`proof.json`. Copy the per-target logs into a new directory under
+`docs/evidence/`, append the proof records to the version's `proofs` array with
+each log's committed `evidence_url`, and run the schema, production-gate, unit,
+catalog, and parser checks before publishing. The run URL and artifact names
+belong in the evidence batch's `summary.json`.
 
 For a package that needs live credentials, add `--forward-env NAME` and an
 optional `--nu-check '…'`. Only explicitly named variables are forwarded, and
